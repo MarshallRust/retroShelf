@@ -1,0 +1,30 @@
+# Game files never go in the repo (size, and they're copyrighted)
+library/
+*.iso
+*.rvz
+*.wbfs
+*.wua
+*.chd
+*.cso
+*.wad
+
+# Secrets and per-machine settings
+server/.env
+launcher/config.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Build output
+dist/
+build/
+installer/Output/
+
+# macOS
+.DS_Store
+
+# Downloaded cover art cache
+launcher/covers/

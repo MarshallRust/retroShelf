@@ -1,0 +1,12 @@
+{
+  "server_url": "https://gamebox.your-tailnet.ts.net",
+  "romm_user": "guest",
+  "romm_password": "",
+  "install_folder": "~/RetroShelf/Games",
+  "emulators": {
+    "dolphin": "~/RetroShelf/Emulators/Dolphin/Dolphin.exe"
+  },
+  "sensor_bar": "Above TV",
+  "hardware_tier": "Balanced",
+  "per_game": {}
+}

@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetroShelf</title>
+<style>
+  /* ---------- Tokens ---------- */
+  :root {
+    --plastic: #eceef2;      /* app background, like console white plastic */
+    --plastic-2: #e1e4ea;    /* recessed areas */
+    --panel: #f8f9fb;        /* raised surfaces */
+    --ink: #1d2433;          /* main text */
+    --ink-soft: #5b6476;     /* secondary text */
+    --line: #cfd4dd;
+    --led: #2f8cf0;          /* player-LED blue, the one accent */
+    --led-glow: rgba(47,140,240,.35);
+    --ok: #2e9e6a;
+    --warn: #c7771b;
+
+    --case-wii: #f4f5f7;
+    --case-gc: #26282d;
+    --case-wiiu: #2c74c9;
+    --case-ps2: #1f2024;
+    --case-ps1: #17181b;
+    --case-psp: #f1f1f1;
+
+    --font: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --led-ink: #fff;
+    --bg-art: none;
+    --bg-size: auto;
+    --bg-pos: 0 0;
+    --r-ui: 999px;
+    --r-card: 7px;
+    --primary-bg: var(--led);
+    --primary-ink: #fff;
+    --primary-shadow: none;
+    --chip-on-bg: var(--ink);
+    --chip-on-ink: var(--plastic);
+    --input-bg: #fff;
+    --title-weight: 700;
+    --title-track: -.01em;
+    --lift: -6px;
+    --r-sm: 6px;
+    --r-md: 12px;
+    --r-lg: 20px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: var(--font);
+    background: var(--plastic);
+    transition: background-color .45s ease;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  .backdrop {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: var(--bg-art); background-size: var(--bg-size); background-position: var(--bg-pos);
+  }
+  .backdrop.swap { animation: swapIn .5s ease both; }
+  @keyframes swapIn { from { opacity: 0; } to { opacity: 1; } }
+  :focus-visible { outline: 3px solid var(--led); outline-offset: 3px; border-radius: var(--r-sm); }
+
+  /* ---------- Top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 28px;
+    background: color-mix(in srgb, var(--plastic) 45%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: var(--title-weight); font-size: 22px; letter-spacing: var(--title-track); }
+  .leds { display: flex; gap: 4px; }
+  .leds i { width: 7px; height: 7px; border-radius: 2px; background: var(--line); display: block; }
+  .leds i.on { background: var(--led); box-shadow: 0 0 6px var(--led-glow); }
+
+  .search {
+    flex: 1; max-width: 460px; margin-left: auto;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--input-bg); border: 1px solid var(--line); border-radius: var(--r-ui);
+    padding: 8px 16px;
+  }
+  .search input { border: 0; background: transparent; outline: none; width: 100%; font-size: 15px; }
+  .search svg { flex: none; opacity: .5; }
+
+  .icon-btn {
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 40px; min-width: 40px; padding: 0 12px;
+    border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-ui); cursor: pointer;
+  }
+  .icon-btn:hover { border-color: var(--ink-soft); }
+  .badge {
+    position: absolute; top: -4px; right: -4px;
+    min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px;
+    background: var(--led); color: var(--led-ink); font-size: 11px; font-weight: 700;
+    display: none; align-items: center; justify-content: center;
+  }
+  .badge.show { display: flex; }
+
+  /* ---------- Console filter ---------- */
+  .filters {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 4px 28px 18px;
+  }
+  .chip {
+    border: 1px solid var(--line); background: transparent; border-radius: var(--r-ui);
+    padding: 7px 14px; cursor: pointer; font-size: 15px; color: var(--ink-soft);
+    display: inline-flex; gap: 8px; align-items: center;
+  }
+  .chip { white-space: nowrap; flex: none; }
+  .chip .count { font-size: 13px; opacity: .7; }
+  .chip[aria-pressed="true"] { background: var(--chip-on-bg); border-color: var(--chip-on-bg); color: var(--chip-on-ink); }
+  .toggle-installed { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink-soft); }
+
+  /* ---------- Shelf grid ---------- */
+  main { padding: 0 28px 60px; }
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 34px 22px;
+  }
+  .game { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; align-self: start; }
+  .game:focus-visible { outline: none; }
+  .game:focus-visible .case, .game:hover .case { transform: translateY(var(--lift)); box-shadow: 0 16px 24px -12px rgba(29,36,51,.45), 0 0 0 3px var(--led); }
+  .game-title { margin-top: 10px; font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .shelf-head { display: flex; align-items: baseline; gap: 14px; margin: 6px 0 22px; }
+  .shelf-head h1 { margin: 0; font-size: clamp(30px, 4vw, 44px); line-height: 1; font-weight: var(--title-weight); letter-spacing: var(--title-track); }
+  .shelf-head[hidden] { display: none; }
+  .shelf-head span { color: var(--ink-soft); font-size: 15px; }
+  .game-sub { font-size: 13px; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line); flex: none; }
+  .dot.installed { background: var(--led); box-shadow: 0 0 6px var(--led-glow); }
+
+  /* The game case: the one bold element */
+  .case {
+    position: relative; aspect-ratio: 135 / 190;
+    border-radius: var(--r-card); padding: 7px 7px 7px 15px;
+    background: var(--case-color, #333);
+    box-shadow: 0 10px 18px -12px rgba(29,36,51,.5), inset 0 0 0 1px rgba(0,0,0,.08);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .case::before { /* spine hinge */
+    content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px;
+    background: rgba(0,0,0,.12);
+  }
+  .case.light::before { background: rgba(0,0,0,.1); }
+  .art {
+    position: relative; width: 100%; height: 100%; border-radius: 3px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 10px;
+    color: #fff;
+  }
+  .art-title {
+    font-weight: max(600, var(--title-weight)); font-size: clamp(14px, 1.3vw, 17px); line-height: 1.05; letter-spacing: -.01em;
+    text-shadow: 0 1px 8px rgba(0,0,0,.35);
+  }
+  .cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+  .art-console { z-index: 2;
+    position: absolute; top: 8px; left: 10px;
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px;
+    background: rgba(255,255,255,.88); color: #1d2433;
+  }
+  .progress-ring { z-index: 2;
+    position: absolute; inset: auto 8px 8px auto; width: 34px; height: 34px;
+  }
+
+  .empty { padding: 60px 0; text-align: center; color: var(--ink-soft); }
+  .empty strong { display: block; color: var(--ink); font-size: 20px; margin-bottom: 6px; }
+
+  /* ---------- Side sheet (game details, settings, downloads) ---------- */
+  .scrim { position: fixed; inset: 0; background: rgba(29,36,51,.35); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 50;
+    width: min(460px, 100%); background: var(--panel);
+    box-shadow: -20px 0 40px -20px rgba(29,36,51,.35);
+    transform: translateX(105%); transition: transform .26s cubic-bezier(.2,.8,.2,1);
+    display: flex; flex-direction: column;
+  }
+  .sheet.open { transform: none; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 0; }
+  .sheet-head h2 { margin: 0; font-size: 20px; }
+  .sheet-body { padding: 18px 22px 28px; overflow-y: auto; flex: 1; }
+
+  .detail-top { display: grid; grid-template-columns: 130px 1fr; gap: 18px; align-items: end; }
+  .detail-top h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.1; letter-spacing: -.015em; }
+  .facts { color: var(--ink-soft); font-size: 14px; display: grid; gap: 2px; }
+
+  .primary {
+    width: 100%; margin-top: 22px; height: 56px; border-radius: 999px; border: 0; cursor: pointer;
+    background: var(--primary-bg); color: var(--primary-ink); font-size: 18px; font-weight: 700;
+    box-shadow: var(--primary-shadow); border-radius: var(--r-ui);
+    position: relative; overflow: hidden;
+  }
+  .primary:hover { filter: brightness(1.06); }
+  .primary .fill { position: absolute; inset: 0; width: 0; background: rgba(255,255,255,.22); transition: width .3s linear; }
+  .primary span { position: relative; }
+  .primary.busy { background: var(--plastic-2); color: var(--ink); box-shadow: none; cursor: default; }
+  .primary.busy .fill { background: var(--led-glow); }
+  .secondary-row { display: flex; gap: 10px; margin-top: 10px; }
+  .ghost {
+    flex: 1; height: 42px; border-radius: var(--r-ui); border: 1px solid var(--line); background: transparent; cursor: pointer; font-size: 15px;
+  }
+  .ghost:hover { border-color: var(--ink-soft); }
+
+  .group { margin-top: 28px; }
+  .group h3 { margin: 0 0 4px; font-size: 16px; }
+  .group p.hint { margin: 0 0 12px; color: var(--ink-soft); font-size: 14px; }
+  .field { margin-top: 16px; }
+  .field-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: block; }
+
+  .seg { display: flex; background: var(--plastic-2); border-radius: var(--r-ui); padding: 4px; }
+  .seg button {
+    flex: 1; border: 0; background: transparent; border-radius: var(--r-ui); padding: 8px 6px; cursor: pointer; font-size: 14px; color: var(--ink-soft);
+  }
+  .seg button[aria-checked="true"] { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(29,36,51,.18); }
+
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .switch-row small { display: block; color: var(--ink-soft); font-size: 13px; }
+  .switch {
+    width: 50px; height: 30px; flex: none; border-radius: 999px; border: 0; cursor: pointer; background: var(--line); position: relative; transition: background .15s;
+  }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .switch[aria-checked="true"] { background: var(--switch-on, var(--led)); }
+  .switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+  .status-line { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--r-md); background: var(--plastic); font-size: 14px; margin-top: 10px; }
+  .status-line .dot { margin-top: 6px; }
+  .status-line.ok .dot { background: var(--ok); }
+  .status-line.warn { background: color-mix(in srgb, var(--warn) 16%, var(--panel)); }
+  .status-line.warn .dot { background: var(--warn); }
+  .status-line b { display: block; font-size: 15px; }
+
+  .text-input { width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--input-bg); font-size: 15px; }
+
+  .dl-item { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .dl-item:last-child { border-bottom: 0; }
+  .dl-mini { aspect-ratio: 135/190; border-radius: 4px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--plastic-2); overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: var(--led); width: 0; transition: width .3s linear; }
+  .dl-meta { font-size: 13px; color: var(--ink-soft); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; z-index: 60;
+    background: var(--ink); color: var(--plastic); padding: 12px 20px; border-radius: 999px; font-size: 15px;
+    transition: opacity .2s, transform .2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .hint-bar { position: fixed; left: 28px; bottom: 18px; font-size: 13px; color: var(--ink-soft); display: none; gap: 14px; }
+  .hint-bar.show { display: flex; }
+  .key { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 5px; background: var(--panel); border: 1px solid var(--line); text-align: center; font-weight: 700; color: var(--ink); }
+
+
+  /* =====================================================================
+     Console touches. The app keeps one calm look everywhere; each console
+     only changes the accent color, a soft wash at the top of the page,
+     a faint texture inside that wash, and a small mark by the heading.
+     ===================================================================== */
+  .backdrop {
+    background: var(--motif, none), radial-gradient(1200px 460px at 50% -160px, var(--wash, transparent), transparent 72%);
+    background-size: var(--motif-size, auto), auto;
+    -webkit-mask-image: linear-gradient(#000 0, #000 140px, transparent 460px);
+            mask-image: linear-gradient(#000 0, #000 140px, transparent 460px);
+  }
+  .mark { width: 22px; height: 22px; flex: none; align-self: center; display: none; }
+  [data-theme] .mark { display: block; }
+  [data-theme="all"] .mark { display: none; }
+
+  [data-theme="wii"] {
+    --led: #20a8e6; --led-glow: rgba(32,168,230,.35);
+    --wash: rgba(32,168,230,.16);
+    --chip-on-bg: #20a8e6; --chip-on-ink: #fff;
+  }
+  [data-theme="wii"] .mark { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, #6fd3f7 19%, #20a8e6 70%); }
+
+  [data-theme="gc"] {
+    --led: #5a4bc4; --led-glow: rgba(90,75,196,.35);
+    --wash: rgba(90,75,196,.16);
+    --motif:
+      linear-gradient(30deg, rgba(90,75,196,.035) 12%, transparent 12.5%, transparent 87%, rgba(90,75,196,.035) 87.5%),
+      linear-gradient(150deg, rgba(90,75,196,.035) 12%, transparent 12.5%, transparent 87%, rgba(90,75,196,.035) 87.5%),
+      linear-gradient(60deg, rgba(90,75,196,.025) 25%, transparent 25.5%, transparent 75%, rgba(90,75,196,.025) 75%);
+    --motif-size: 56px 97px;
+    --chip-on-bg: #5a4bc4; --chip-on-ink: #fff;
+  }
+  [data-theme="gc"] .mark { background: conic-gradient(from 30deg, #7b6de0 0 120deg, #4a3ca8 0 240deg, #5a4bc4 0); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+
+  [data-theme="wiiu"] {
+    --led: #0094c2; --led-glow: rgba(0,148,194,.35);
+    --wash: rgba(0,148,194,.12);
+    --motif: radial-gradient(circle, rgba(0,148,194,.18) 1.1px, transparent 1.6px);
+    --motif-size: 20px 20px;
+    --chip-on-bg: #0094c2; --chip-on-ink: #fff;
+  }
+  [data-theme="wiiu"] .mark { width: 28px; height: 18px; border-radius: 5px; border: 2.5px solid #0094c2; background: linear-gradient(#0094c2, #0094c2) center / 12px 6px no-repeat; }
+
+  [data-theme="ps2"] {
+    --led: #2f5fd0; --led-glow: rgba(47,95,208,.35);
+    --wash: rgba(20,40,110,.16);
+    --chip-on-bg: #1c2b5e; --chip-on-ink: #fff;
+  }
+  [data-theme="ps2"] .shelf-head h1 { font-weight: 300; letter-spacing: .02em; }
+  [data-theme="ps2"] .mark { width: 4px; height: 26px; border-radius: 2px; background: linear-gradient(#7fa6ff, #2f5fd0); box-shadow: 0 0 10px rgba(47,95,208,.6); }
+
+  [data-theme="ps1"] {
+    --led: #55555e; --led-glow: rgba(85,85,94,.3);
+    --wash: rgba(120,118,112,.16);
+    --chip-on-bg: #3a3a40; --chip-on-ink: #fff;
+  }
+  [data-theme="ps1"] .mark { width: 44px; height: 8px; background:
+      radial-gradient(circle, #3aa66a 3.5px, transparent 4px) 0 0 / 11px 8px no-repeat,
+      radial-gradient(circle, #d8434b 3.5px, transparent 4px) 11px 0 / 11px 8px no-repeat,
+      radial-gradient(circle, #3d62c8 3.5px, transparent 4px) 22px 0 / 11px 8px no-repeat,
+      radial-gradient(circle, #d873b6 3.5px, transparent 4px) 33px 0 / 11px 8px no-repeat; }
+
+  [data-theme="psp"] {
+    --month: var(--month-tint, #7a5230);
+    --led: color-mix(in srgb, var(--month) 85%, #000); --led-glow: color-mix(in srgb, var(--month) 40%, transparent);
+    --wash: color-mix(in srgb, var(--month) 20%, transparent);
+    --motif: radial-gradient(160% 10% at 35% 55%, rgba(255,255,255,.5), transparent 70%);
+    --chip-on-bg: color-mix(in srgb, var(--month) 85%, #000); --chip-on-ink: #fff;
+  }
+  [data-theme="psp"] .mark { width: 30px; height: 14px; border-radius: 50%; border-top: 3px solid var(--led); transform: rotate(-8deg); }
+
+  /* ---------- Small screens ---------- */
+  @media (max-width: 640px) {
+    .top { padding: 12px 16px; gap: 10px; flex-wrap: wrap; }
+    .search { order: 3; max-width: none; flex-basis: 100%; }
+    .filters { padding: 2px 16px 14px; flex-wrap: nowrap; overflow-x: auto; }
+    .toggle-installed { margin-left: 8px; white-space: nowrap; }
+    main { padding: 0 16px 40px; }
+    .shelf { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 24px 14px; }
+    .sheet { top: auto; height: 88vh; width: 100%; border-radius: var(--r-lg) var(--r-lg) 0 0; transform: translateY(105%); }
+    .detail-top { grid-template-columns: 100px 1fr; }
+    .detail-top h1 { font-size: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body data-theme="all">
+<div class="backdrop" id="backdrop" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="brand">
+    <div class="leds" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+    RetroShelf
+  </div>
+  <label class="search">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="search" type="search" placeholder="Search your games" aria-label="Search your games">
+  </label>
+  <button class="icon-btn" id="openDownloads" aria-label="Downloads">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+    <span class="badge" id="dlBadge">0</span>
+  </button>
+  <button class="icon-btn" id="openSettings" aria-label="Settings">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<nav class="filters" id="filters" aria-label="Consoles"></nav>
+
+<main>
+  <div class="shelf-head" id="shelfHead" hidden><i class="mark" aria-hidden="true"></i><h1></h1><span></span></div>
+  <div class="shelf" id="shelf"></div>
+  <div class="empty" id="empty" hidden></div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-head">
+    <h2 id="sheetTitle"></h2>
+    <button class="icon-btn" id="closeSheet" aria-label="Close">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="hint-bar" id="hintBar"><span><span class="key">A</span> Open</span><span><span class="key">B</span> Back</span><span><span class="key">Y</span> Search</span></div>
+
+<script>
+/* =====================================================================
+   Bridge to Python.
+   Inside pywebview, window.pywebview.api is your Python class.
+   In a normal browser (like this preview), mockApi stands in for it.
+   Every method returns a Promise, same as pywebview does.
+   ===================================================================== */
+
+const CONSOLES = {
+  wii:  { name: "Wii",      case: "var(--case-wii)",  light: true },
+  gc:   { name: "GameCube", case: "var(--case-gc)" },
+  wiiu: { name: "Wii U",    case: "var(--case-wiiu)" },
+  ps2:  { name: "PS2",      case: "var(--case-ps2)" },
+  ps1:  { name: "PS1",      case: "var(--case-ps1)" },
+  psp:  { name: "PSP",      case: "var(--case-psp)", light: true },
+};
+
+const mockGames = [
+  { id: 1,  title: "Mario Kart Wii",             console: "wii",  sizeGB: 2.1, players: "1–4", installed: true,  controller: "Wii Remote or gamepad" },
+  { id: 2,  title: "Super Smash Bros. Brawl",    console: "wii",  sizeGB: 5.6, players: "1–4", installed: false, controller: "GameCube controller or gamepad" },
+  { id: 3,  title: "Wii Sports",                 console: "wii",  sizeGB: 0.3, players: "1–4", installed: true,  controller: "Wii Remote needed" },
+  { id: 4,  title: "Super Mario Galaxy",         console: "wii",  sizeGB: 2.4, players: "1–2", installed: false, controller: "Wii Remote and Nunchuk" },
+  { id: 5,  title: "The Legend of Zelda: Skyward Sword", console: "wii", sizeGB: 3.2, players: "1", installed: false, controller: "Wii Remote Plus needed" },
+  { id: 6,  title: "New Super Mario Bros. Wii",  console: "wii",  sizeGB: 0.4, players: "1–4", installed: false, controller: "Wii Remote sideways" },
+  { id: 7,  title: "Donkey Kong Country Returns",console: "wii",  sizeGB: 1.9, players: "1–2", installed: false, controller: "Wii Remote or gamepad" },
+  { id: 8,  title: "Wii Sports Resort",          console: "wii",  sizeGB: 1.4, players: "1–4", installed: false, controller: "Wii Remote Plus needed" },
+  { id: 9,  title: "Super Smash Bros. Melee",    console: "gc",   sizeGB: 0.9, players: "1–4", installed: true,  controller: "GameCube controller or gamepad" },
+  { id: 10, title: "Mario Kart: Double Dash!!",  console: "gc",   sizeGB: 0.8, players: "1–4", installed: false, controller: "Gamepad" },
+  { id: 11, title: "Luigi's Mansion",            console: "gc",   sizeGB: 0.5, players: "1",   installed: false, controller: "Gamepad" },
+  { id: 12, title: "Mario Kart 8",               console: "wiiu", sizeGB: 6.8, players: "1–4", installed: false, controller: "Gamepad" },
+  { id: 13, title: "Super Mario 3D World",       console: "wiiu", sizeGB: 1.8, players: "1–4", installed: false, controller: "Gamepad" },
+  { id: 14, title: "Kingdom Hearts II",          console: "ps2",  sizeGB: 3.1, players: "1",   installed: false, controller: "Gamepad" },
+  { id: 15, title: "Spyro the Dragon",           console: "ps1",  sizeGB: 0.4, players: "1",   installed: false, controller: "Gamepad" },
+  { id: 16, title: "Patapon",                    console: "psp",  sizeGB: 0.3, players: "1",   installed: false, controller: "Gamepad" },
+];
+
+const mockSettings = {
+  server: "gamebox.your-tailnet.ts.net",
+  serverOnline: true,
+  hardwareTier: "Balanced",
+  installFolder: "C:\\Shelf\\Games",
+  sensorBar: "Above TV",
+  controllers: { dolphinbar: 0, bluetoothWiimotes: 1, gamepads: 1, dolphinbarWrongMode: false },
+  perGame: {}
+};
+
+const mockApi = (() => {
+  const downloads = {}; // id -> {progress, speedMBs}
+  setInterval(() => {
+    for (const id in downloads) {
+      const d = downloads[id];
+      const g = mockGames.find(x => x.id == id);
+      d.progress = Math.min(1, d.progress + (d.speedMBs / 1024) / g.sizeGB * 6); // sped up for the preview
+      if (d.progress >= 1) { g.installed = true; delete downloads[id]; }
+    }
+  }, 500);
+  return {
+    get_library:   async () => structuredClone(mockGames),
+    get_settings:  async () => structuredClone(mockSettings),
+    save_settings: async (s) => { Object.assign(mockSettings, s); return true; },
+    start_download:async (id) => { downloads[id] = { progress: 0, speedMBs: 5 }; return true; },
+    cancel_download:async (id) => { delete downloads[id]; return true; },
+    get_downloads: async () => structuredClone(downloads),
+    launch_game:   async (id, opts) => { console.log("launch", id, opts); return true; },
+    remove_game:   async (id) => { mockGames.find(g => g.id === id).installed = false; return true; },
+  };
+})();
+
+let api = mockApi;
+
+/* When the page is served by dev_server.py (http://localhost:4000), talk to it over HTTP. */
+const httpApi = new Proxy({}, {
+  get: (_, name) => async (...args) => {
+    const r = await fetch(`/api/${name}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ args }) });
+    return r.json();
+  }
+});
+async function detectLocalServer() {
+  if (!location.protocol.startsWith("http")) return false;
+  try { const r = await fetch("/api/ping"); return r.ok; } catch { return false; }
+}
+window.addEventListener("pywebviewready", async () => {
+  // Use the real Python API only when app.py provides one (not in --demo mode)
+  if (!window.pywebview.api?.get_library) return;
+  api = window.pywebview.api;
+  await api.get_library();                 // checks the server, so settings know if it's online
+  state.settings = await api.get_settings();
+  refresh._sig = null;
+  await refresh();
+});
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const state = { games: [], settings: null, downloads: {}, filter: "all", installedOnly: false, query: "", openGameId: null, sheet: null };
+
+const $ = (s, el = document) => el.querySelector(s);
+
+/* PSP-style month tint: the backdrop color changes with the calendar */
+const MONTH_TINTS = ["#9aa3ad","#c9a227","#5f9e3a","#d9739a","#3f9d5a","#7d4fb0","#2a9a9a","#2d63b8","#7a3fa0","#c48a1e","#7a5230","#b0303a"];
+document.documentElement.style.setProperty("--month-tint", MONTH_TINTS[new Date().getMonth()]);
+
+function applyTheme() {
+  const theme = state.filter === "all" ? "all" : state.filter;
+  const head = $("#shelfHead");
+  head.hidden = theme === "all";
+  if (theme !== "all") {
+    const n = state.games.filter(g => g.console === theme).length;
+    head.querySelector("h1").textContent = CONSOLES[theme].name;
+    head.querySelector("span").textContent = `${n} game${n === 1 ? "" : "s"}`;
+  }
+  if (document.body.dataset.theme === theme) return;
+  document.body.dataset.theme = theme;
+  const bd = $("#backdrop");
+  bd.classList.remove("swap"); void bd.offsetWidth; bd.classList.add("swap");
+}
+const shelfEl = $("#shelf"), filtersEl = $("#filters"), sheetEl = $("#sheet"), scrimEl = $("#scrim");
+
+/* Deterministic placeholder art from the title, until real covers come from RomM */
+function hashHue(str) { let h = 0; for (const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+function artStyle(game) {
+  const h = hashHue(game.title), a = h % 360, b = (a + 40 + (h >> 8) % 80) % 360;
+  return `background:
+    radial-gradient(120% 80% at ${20 + h % 60}% 0%, hsl(${b} 85% 66% / .9), transparent 60%),
+    linear-gradient(160deg, hsl(${a} 70% 48%), hsl(${(a + 200) % 360} 55% 22%))`;
+}
+function caseHtml(game, extra = "") {
+  const c = CONSOLES[game.console];
+  return `<div class="case ${c.light ? "light" : ""}" style="--case-color:${c.case}">
+    <div class="art" style="${artStyle(game)}">
+      <span class="art-title">${esc(game.title)}</span>
+      ${game.coverUrl ? `<img class="cover-img" src="${esc(game.coverUrl)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+      <span class="art-console">${c.name}</span>
+      ${extra}
+    </div></div>`;
+}
+function ring(p) {
+  const r = 14, C = 2 * Math.PI * r;
+  return `<svg class="progress-ring" viewBox="0 0 34 34" aria-hidden="true">
+    <circle cx="17" cy="17" r="${r}" fill="rgba(29,36,51,.7)" stroke="rgba(255,255,255,.25)" stroke-width="3"/>
+    <circle cx="17" cy="17" r="${r}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"
+      stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}" transform="rotate(-90 17 17)"/></svg>`;
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const gb = n => n < 1 ? `${Math.round(n * 1000)} MB` : `${n.toFixed(1)} GB`;
+function eta(game, d) {
+  const remainingMB = game.sizeGB * 1024 * (1 - d.progress);
+  const min = Math.ceil(remainingMB / (d.speedMBs || 5) / 60);
+  return min <= 1 ? "less than a minute left" : `about ${min} min left`;
+}
+
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+function renderFilters() {
+  const counts = state.games.reduce((m, g) => (m[g.console] = (m[g.console] || 0) + 1, m), {});
+  const items = [["all", "All games", state.games.length], ...Object.keys(CONSOLES).filter(k => counts[k]).map(k => [k, CONSOLES[k].name, counts[k]])];
+  filtersEl.innerHTML = items.map(([k, label, n]) =>
+    `<button class="chip" data-filter="${k}" aria-pressed="${state.filter === k}">${label}<span class="count">${n}</span></button>`).join("") +
+    `<label class="toggle-installed">Installed only <button class="switch" id="installedOnly" role="switch" aria-checked="${state.installedOnly}" aria-label="Show installed games only"></button></label>`;
+}
+
+function visibleGames() {
+  const q = state.query.trim().toLowerCase();
+  return state.games.filter(g =>
+    (state.filter === "all" || g.console === state.filter) &&
+    (!state.installedOnly || g.installed) &&
+    (!q || g.title.toLowerCase().includes(q)));
+}
+
+function renderShelf() {
+  const list = visibleGames();
+  const emptyEl = $("#empty");
+  if (!list.length) {
+    shelfEl.innerHTML = "";
+    emptyEl.hidden = false;
+    emptyEl.innerHTML = !state.games.length
+      ? (state.settings?.serverOnline === false
+          ? `<strong>Can't reach the game library</strong>Make sure Tailscale is on and you're signed in, then reopen RetroShelf.`
+          : `<strong>The library is empty</strong>Games added to the server will show up here.`)
+      : state.installedOnly && !state.query
+      ? `<strong>Nothing installed here yet</strong>Turn off "Installed only" to see games you can download.`
+      : `<strong>No games match "${esc(state.query)}"</strong>Check the spelling, or pick a different console.`;
+    return;
+  }
+  emptyEl.hidden = true;
+  shelfEl.innerHTML = list.map(g => {
+    const d = state.downloads[g.id];
+    const status = d ? `${Math.round(d.progress * 100)}% downloaded` : g.installed ? "Ready to play" : gb(g.sizeGB);
+    return `<button class="game" data-id="${g.id}" aria-label="${esc(g.title)}, ${CONSOLES[g.console].name}, ${status}">
+      ${caseHtml(g, d ? ring(d.progress) : "")}
+      <div class="game-title">${esc(g.title)}</div>
+      <div class="game-sub"><span class="dot ${g.installed ? "installed" : ""}"></span>${status}</div>
+    </button>`;
+  }).join("");
+}
+
+function renderBadge() {
+  const n = Object.keys(state.downloads).length, b = $("#dlBadge");
+  b.textContent = n; b.classList.toggle("show", n > 0);
+}
+
+/* ---------- Sheets ---------- */
+function openSheet(kind, gameId = null) {
+  state.sheet = kind; state.openGameId = gameId;
+  const g = gameId && state.games.find(x => x.id === gameId);
+  if (g) sheetEl.dataset.theme = g.console; else delete sheetEl.dataset.theme;
+  renderSheet();
+  sheetEl.classList.add("open"); scrimEl.classList.add("open");
+  setTimeout(() => (sheetEl.querySelector(".primary:not([aria-disabled]), .ghost, .seg button, input") || $("#closeSheet")).focus(), 60);
+}
+function closeSheet() {
+  const lastId = state.openGameId;
+  sheetEl.classList.remove("open"); scrimEl.classList.remove("open");
+  state.sheet = null; state.openGameId = null;
+  const back = lastId && shelfEl.querySelector(`[data-id="${lastId}"]`);
+  (back || shelfEl.querySelector(".game"))?.focus();
+}
+
+function gameOpts(id) {
+  return state.settings.perGame[id] || { graphics: state.settings.hardwareTier, controller: "Auto", reduceStutter: true };
+}
+
+function renderSheet() {
+  const body = $("#sheetBody"), title = $("#sheetTitle");
+  if (state.sheet === "game") {
+    const g = state.games.find(x => x.id === state.openGameId); if (!g) return closeSheet();
+    const d = state.downloads[g.id], o = gameOpts(g.id);
+    title.textContent = CONSOLES[g.console].name;
+    let action;
+    if (d) action = `<button class="primary busy" aria-disabled="true"><span class="fill" style="width:${d.progress * 100}%"></span><span>Downloading ${Math.round(d.progress * 100)}%, ${eta(g, d)}</span></button>`;
+    else if (g.installed) action = `<button class="primary" data-act="play"><span>Play</span></button>`;
+    else action = `<button class="primary" data-act="download"><span>Download (${gb(g.sizeGB)})</span></button>`;
+
+    const segs = (key, label, options) => `
+      <div class="field"><span class="field-label" id="lbl-${key}">${label}</span>
+      <div class="seg" role="radiogroup" aria-labelledby="lbl-${key}">
+        ${options.map(v => `<button role="radio" data-opt="${key}" data-val="${v}" aria-checked="${o[key] === v}">${v}</button>`).join("")}
+      </div></div>`;
+
+    body.innerHTML = `
+      <div class="detail-top">
+        ${caseHtml(g)}
+        <div>
+          <h1>${esc(g.title)}</h1>
+          <div class="facts">
+            ${g.players ? `<span>${g.players === "1" ? "1 player" : g.players + " players"}</span>` : ""}
+            <span>${gb(g.sizeGB)}</span>
+            <span>${esc(g.controller)}</span>
+          </div>
+        </div>
+      </div>
+      ${action}
+      ${d ? `<div class="secondary-row"><button class="ghost" data-act="cancel">Cancel download</button></div>` : ""}
+      ${g.installed && !d ? `<div class="secondary-row"><button class="ghost" data-act="remove">Remove from this PC</button></div>` : ""}
+
+      <section class="group">
+        <h3>How this game runs</h3>
+        <p class="hint">Saved for this game on this PC. You can change these any time.</p>
+        ${segs("graphics", "Graphics", ["Performance", "Balanced", "Quality"])}
+        ${g.console === "wii" ? segs("controller", "Controller", ["Auto", "Wii Remote", "Gamepad"]) : ""}
+        <div class="field switch-row">
+          <div><span class="field-label" style="margin:0">Reduce stutter</span><small>Smooths out hitches the first time you play. Uses a bit more power.</small></div>
+          <button class="switch" role="switch" data-opt="reduceStutter" aria-checked="${o.reduceStutter}" aria-label="Reduce stutter"></button>
+        </div>
+      </section>`;
+  }
+
+  if (state.sheet === "downloads") {
+    title.textContent = "Downloads";
+    const ids = Object.keys(state.downloads);
+    body.innerHTML = ids.length ? ids.map(id => {
+      const g = state.games.find(x => x.id == id), d = state.downloads[id];
+      return `<div class="dl-item">
+        <div class="dl-mini" style="${g.coverUrl ? `background:url('${g.coverUrl}') center/cover, ` + artStyle(g).replace("background:", "") : artStyle(g)}"></div>
+        <div><b>${esc(g.title)}</b>
+          <div class="bar"><i style="width:${d.progress * 100}%"></i></div>
+          <div class="dl-meta">${Math.round(d.progress * 100)}% of ${gb(g.sizeGB)}, ${eta(g, d)}</div>
+        </div></div>`;
+    }).join("") : `<div class="empty" style="padding:30px 0"><strong>No downloads running</strong>Pick a game and select Download to get it on this PC.</div>`;
+  }
+
+  if (state.sheet === "settings") {
+    const s = state.settings, c = s.controllers;
+    title.textContent = "Settings";
+    let ctrl;
+    if (c.dolphinbarWrongMode) ctrl = `<div class="status-line warn"><span class="dot"></span><div><b>Your DolphinBar is in the wrong mode</b>Press the mode button on the bar until the fourth light is on, then reconnect your Wii Remotes.</div></div>`;
+    else if (c.dolphinbar) ctrl = `<div class="status-line ok"><span class="dot"></span><div><b>DolphinBar connected</b>${c.dolphinbar} Wii Remote${c.dolphinbar > 1 ? "s" : ""} ready. The sensor bar is built in.</div></div>`;
+    else if (c.bluetoothWiimotes) ctrl = `<div class="status-line ok"><span class="dot"></span><div><b>${c.bluetoothWiimotes} Wii Remote${c.bluetoothWiimotes > 1 ? "s" : ""} connected over Bluetooth</b>Pointing needs a sensor bar plugged in near your screen.</div></div>`;
+    else ctrl = `<div class="status-line"><span class="dot"></span><div><b>No Wii Remotes found</b>Press the red sync button inside the battery cover to connect one. Games will use your gamepad until then.</div></div>`;
+    if (c.gamepads) ctrl += `<div class="status-line ok"><span class="dot"></span><div><b>${c.gamepads} gamepad${c.gamepads > 1 ? "s" : ""} connected</b>Ready for any console.</div></div>`;
+
+    body.innerHTML = `
+      <section class="group" style="margin-top:0">
+        <h3>Game library</h3>
+        <div class="status-line ${s.serverOnline ? "ok" : "warn"}"><span class="dot"></span><div>
+          <b>${s.serverOnline ? "Connected to the library" : "Can't reach the library"}</b>
+          ${s.serverOnline ? "Games you download come from " + esc(s.server) + "." : "Open Tailscale and make sure you're signed in, then select Try again."}
+        </div></div>
+        ${s.serverOnline ? "" : `<div class="secondary-row"><button class="ghost" data-act="retry">Try again</button></div>`}
+      </section>
+
+      <section class="group">
+        <h3>Controllers</h3>
+        ${ctrl}
+        <div class="field"><span class="field-label" id="lbl-sensor">Where is your sensor bar?</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lbl-sensor">
+            ${["Above TV", "Below TV"].map(v => `<button role="radio" data-setting="sensorBar" data-val="${v}" aria-checked="${s.sensorBar === v}">${v}</button>`).join("")}
+          </div></div>
+      </section>
+
+      <section class="group">
+        <h3>This PC</h3>
+        <p class="hint">RetroShelf checked your hardware and picked a starting point. Each game can still be changed on its own.</p>
+        <div class="field"><span class="field-label" id="lbl-tier">Default graphics</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lbl-tier">
+            ${["Performance", "Balanced", "Quality"].map(v => `<button role="radio" data-setting="hardwareTier" data-val="${v}" aria-checked="${s.hardwareTier === v}">${v}</button>`).join("")}
+          </div></div>
+        <div class="field"><label class="field-label" for="installFolder">Where games are saved</label>
+          <input class="text-input" id="installFolder" value="${esc(s.installFolder)}"></div>
+      </section>`;
+  }
+}
+
+/* =====================================================================
+   Actions
+   ===================================================================== */
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+async function act(name) {
+  const g = state.games.find(x => x.id === state.openGameId);
+  if (name === "download") toast(await api.start_download(g.id) ? `Downloading ${g.title}` : "Downloads need the game server, which isn't connected");
+  if (name === "cancel")   { await api.cancel_download(g.id); toast("Download canceled"); }
+  if (name === "play")     toast(await api.launch_game(g.id, gameOpts(g.id)) ? `Starting ${g.title}` : "Couldn't start Dolphin. Install it in Applications, then try again.");
+  if (name === "remove")   toast(await api.remove_game(g.id) ? `Removed ${g.title} from this PC` : "The local preview doesn't remove files");
+  if (name === "retry")    { state.settings = await api.get_settings(); }
+  await refresh();
+}
+
+async function setGameOpt(key, val) {
+  const id = state.openGameId, o = { ...gameOpts(id), [key]: val };
+  state.settings.perGame[id] = o;
+  await api.save_settings({ perGame: state.settings.perGame });
+  renderSheet();
+}
+async function setSetting(key, val) {
+  state.settings[key] = val;
+  await api.save_settings({ [key]: val });
+  renderSheet();
+}
+
+async function refresh() {
+  const [games, downloads] = await Promise.all([api.get_library(), api.get_downloads()]);
+  const finished = Object.keys(state.downloads).filter(id => !downloads[id] && games.find(g => g.id == id)?.installed);
+  finished.forEach(id => toast(`${games.find(g => g.id == id).title} is ready to play`));
+  const sig = JSON.stringify([games.map(g => g.installed), downloads]);
+  state.games = games; state.downloads = downloads;
+  if (sig === refresh._sig) return;          // nothing changed, don't touch the page
+  refresh._sig = sig;
+  const focusedId = document.activeElement?.dataset?.id;
+  const focusedAct = document.activeElement?.dataset?.act;
+  renderFilters(); renderShelf(); renderBadge(); applyTheme();
+  if (focusedId) shelfEl.querySelector(`[data-id="${focusedId}"]`)?.focus();
+  if (state.sheet && state.sheet !== "settings") {
+    renderSheet();
+    const again = $("#sheetBody").querySelector(focusedAct ? `[data-act="${focusedAct}"]` : ".primary:not([aria-disabled]), .ghost");
+    if (again && sheetEl.contains(document.activeElement) === false) again.focus();
+  }
+}
+
+/* ---------- Events ---------- */
+filtersEl.addEventListener("click", e => {
+  const chip = e.target.closest("[data-filter]");
+  if (chip) { state.filter = chip.dataset.filter; applyTheme(); renderFilters(); renderShelf(); }
+  if (e.target.id === "installedOnly") { state.installedOnly = !state.installedOnly; renderFilters(); renderShelf(); }
+});
+shelfEl.addEventListener("click", e => { const b = e.target.closest(".game"); if (b) openSheet("game", +b.dataset.id); });
+$("#search").addEventListener("input", e => { state.query = e.target.value; renderShelf(); });
+$("#openDownloads").addEventListener("click", () => openSheet("downloads"));
+$("#openSettings").addEventListener("click", () => openSheet("settings"));
+$("#closeSheet").addEventListener("click", closeSheet);
+scrimEl.addEventListener("click", closeSheet);
+$("#sheetBody").addEventListener("click", e => {
+  const a = e.target.closest("[data-act]"); if (a) return act(a.dataset.act);
+  const o = e.target.closest("[data-opt]");
+  if (o) return setGameOpt(o.dataset.opt, o.dataset.val ?? (o.getAttribute("aria-checked") !== "true"));
+  const s = e.target.closest("[data-setting]"); if (s) return setSetting(s.dataset.setting, s.dataset.val);
+});
+$("#sheetBody").addEventListener("change", e => { if (e.target.id === "installFolder") setSetting("installFolder", e.target.value); });
+
+/* ---------- Keyboard and controller navigation (for the couch) ---------- */
+function moveFocus(dx, dy) {
+  if (state.sheet) return;
+  const cards = [...shelfEl.querySelectorAll(".game")]; if (!cards.length) return;
+  let i = cards.indexOf(document.activeElement);
+  if (i < 0) return cards[0].focus();
+  const cols = getComputedStyle(shelfEl).gridTemplateColumns.split(" ").length;
+  i = Math.max(0, Math.min(cards.length - 1, i + dx + dy * cols));
+  cards[i].focus(); cards[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") { if (e.key === "Escape" || e.key === "ArrowDown") { e.target.blur(); moveFocus(0, 0); } return; }
+  const map = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (map[e.key] && !state.sheet) { e.preventDefault(); moveFocus(...map[e.key]); }
+  if (e.key === "Escape" && state.sheet) closeSheet();
+});
+
+// Gamepad: D-pad / left stick moves, A opens or presses, B goes back, Y jumps to search
+const pad = { prev: {}, lastMove: 0 };
+function pollPads(t) {
+  const gp = [...(navigator.getGamepads?.() || [])].find(Boolean);
+  if (gp) {
+    $("#hintBar").classList.add("show");
+    const down = i => gp.buttons[i]?.pressed, edge = i => down(i) && !pad.prev[i];
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const dx = down(14) || ax < -.6 ? -1 : down(15) || ax > .6 ? 1 : 0;
+    const dy = down(12) || ay < -.6 ? -1 : down(13) || ay > .6 ? 1 : 0;
+    if ((dx || dy) && t - pad.lastMove > 160) { moveFocus(dx, dy); pad.lastMove = t; }
+    if (edge(0)) document.activeElement?.click();
+    if (edge(1)) state.sheet ? closeSheet() : null;
+    if (edge(3)) $("#search").focus();
+    pad.prev = Object.fromEntries(gp.buttons.map((b, i) => [i, b.pressed]));
+  }
+  requestAnimationFrame(pollPads);
+}
+requestAnimationFrame(pollPads);
+
+/* ---------- Start ---------- */
+(async () => {
+  if (await detectLocalServer()) api = httpApi;
+  state.settings = await api.get_settings();
+  await refresh();
+  setInterval(refresh, 1000);
+})();
+</script>
+</body>
+</html>
