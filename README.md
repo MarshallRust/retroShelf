@@ -23,7 +23,7 @@ PostgreSQL through `pg`. The accepted proposal is [`web/PROPOSAL.md`](web/PROPOS
 | Folder | What it is |
 |---|---|
 | `web/` | The web app (graded). |
-| `launcher/` | The Python desktop launcher, the original version of RetroShelf. Not part of the graded project. |
+| `launcher/` | The Python desktop launcher, the original version of RetroShelf I started before this project. Not part of the graded project. |
 | `docs/` | Design notes and the build log (`docs/WEB_APP_PROGRESS.md`). |
 | `server/`, `installer/` | Older experiments, kept for reference. |
 
