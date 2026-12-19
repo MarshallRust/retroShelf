@@ -8,7 +8,7 @@ own computer, invites friends by username, and friends check a game out and play
 The graded part is the web app in [`web/`](web/): React (Vite, React Router), an Express JSON API, and
 PostgreSQL through `pg`. The accepted proposal is [`web/PROPOSAL.md`](web/PROPOSAL.md).
 
-- **Live link:** PASTE THE ts.net LINK HERE
+- **Live link:** https://marshallrust.tail6de386.ts.net/
 - **If the live link doesn't work:** it runs on a server at my house, and I won't have phone or internet
   service when this is probably being graded, so I won't be able to fix it if it goes down.
   [`web/RUN_LOCALLY.md`](web/RUN_LOCALLY.md) has step-by-step instructions for running the same app on
