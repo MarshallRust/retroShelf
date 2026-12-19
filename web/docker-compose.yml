@@ -1,0 +1,79 @@
+# RetroShelf web app on one machine: Postgres + the app, and optionally a Cloudflare Tunnel so
+# other people can open it from the internet over https.
+#
+#   docker compose up -d --build                       app on http://localhost:4000
+#   docker compose --profile quick up -d --build       + a free *.trycloudflare.com link (changes each restart)
+#   docker compose logs tunnel-quick | grep trycloudflare   shows the link
+#   TUNNEL_TOKEN=... docker compose --profile named up -d --build   a fixed link from your Cloudflare account
+#   docker compose --profile demo ... up -d --build    + keeps the demo shelf online from ./demo-games (homebrew only)
+#
+# Copy .env.example to .env first and change the passwords.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: retroshelf
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
+      POSTGRES_DB: retroshelf
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U retroshelf -d retroshelf"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://retroshelf:${DB_PASSWORD:-change-me}@db:5432/retroshelf
+      SEED_DEMO: ${SEED_DEMO:-true}
+      LAUNCHER_URL: ${LAUNCHER_URL:-https://github.com/MarshallRust/retroShelf}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      TRUST_PROXY: "1"
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "${APP_PORT:-4000}:4000"
+
+  demo-host:
+    build: .
+    profiles: ["demo"]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://retroshelf:${DB_PASSWORD:-change-me}@db:5432/retroshelf
+      DEMO_SERVER: http://app:4000
+      DEMO_GAMES: /games
+    volumes:
+      - ./demo-games:/games:ro
+    command: ["node", "server/scripts/demo-host.js"]
+    healthcheck:
+      disable: true     # the image's check pings the web server, which only runs in the app container
+
+  tunnel-quick:
+    image: cloudflare/cloudflared:latest
+    profiles: ["quick"]
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate --url http://app:4000
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["named"]
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    command: tunnel --no-autoupdate run
+
+volumes:
+  dbdata:
+  uploads:

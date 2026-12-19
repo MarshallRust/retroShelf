@@ -1,0 +1,24 @@
+{
+  "name": "retroshelf-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RetroShelf web app: accounts, libraries, sharing, checkout, devices, play history",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "migrate": "npm run migrate --workspace server",
+    "server-dev": "npm run dev --workspace server",
+    "client-dev": "npm run dev --workspace client",
+    "build": "npm run build --workspace client",
+    "start": "npm run start --workspace server",
+    "db": "npm run db --workspace server",
+    "import-library": "npm run import-library --workspace server --",
+    "test": "npm test --workspace server",
+    "demo-host": "npm run demo-host --workspace server"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,8 @@
+node_modules
+**/node_modules
+client/dist
+uploads
+server/.dev-db
+.env
+*.log
+demo-games
