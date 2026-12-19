@@ -1,0 +1,4 @@
+requests>=2.31
+pysdl2>=0.9.16      # sees controllers directly and uses the same names as Dolphin
+pysdl2-dll>=2.28    # the SDL library itself, so nothing else needs installing
+py7zr>=0.21; sys_platform == "win32"   # unpacks Dolphin and RetroArch, which ship as .7z on Windows

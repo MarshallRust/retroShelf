@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RetroShelf</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='4' width='14' height='9' rx='2' fill='%231d2433'/%3E%3Ccircle cx='4' cy='8.5' r='1.3' fill='%232f8cf0'/%3E%3C/svg%3E">
 <style>
   /* ---------- Tokens ---------- */
   :root {
@@ -24,6 +25,15 @@
     --case-ps2: #1f2024;
     --case-ps1: #17181b;
     --case-psp: #f1f1f1;
+    --case-nes: #2a2a2e;
+    --case-snes: #d4d3da;
+    --case-gb: #d8d3c6;
+    --case-gbc: #6a3fa3;
+    --case-gba: #4a3ca6;
+    --case-pce: #ececec;
+    --case-sms: #1b1b1e;
+    --case-gg: #2b2b30;
+    --case-ws: #e8e8ea;
 
     --font: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
     --led-ink: #fff;
@@ -32,7 +42,6 @@
     --bg-pos: 0 0;
     --r-ui: 999px;
     --r-card: 7px;
-    --primary-bg: var(--led);
     --primary-ink: #fff;
     --primary-shadow: none;
     --chip-on-bg: var(--ink);
@@ -194,7 +203,7 @@
 
   .primary {
     width: 100%; margin-top: 22px; height: 56px; border-radius: 999px; border: 0; cursor: pointer;
-    background: var(--primary-bg); color: var(--primary-ink); font-size: 18px; font-weight: 700;
+    background: var(--primary-bg, var(--led)); color: var(--primary-ink); font-size: 18px; font-weight: 700;
     box-shadow: var(--primary-shadow); border-radius: var(--r-ui);
     position: relative; overflow: hidden;
   }
@@ -245,11 +254,58 @@
   .bar { height: 6px; border-radius: 3px; background: var(--plastic-2); overflow: hidden; margin-top: 6px; }
   .bar i { display: block; height: 100%; background: var(--led); width: 0; transition: width .3s linear; }
   .dl-meta { font-size: 13px; color: var(--ink-soft); }
+  .lib-pick select { font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 999px; padding: 7px 34px 7px 14px; appearance: none; cursor: pointer; max-width: 260px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6476' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; }
+  .lib-pick[hidden] { display: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .invite-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--panel);
+    border: 1px solid var(--line); border-left: 4px solid var(--led); border-radius: var(--r-md); padding: 12px 16px; margin: 0 0 14px; }
+  .invite-bar .ghost { flex: 0 0 auto; padding: 0 18px; margin: 0; }
+  .console-chip { font-size: 13px; color: var(--ink-soft); background: var(--plastic-2); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+  .gate { max-width: 860px; margin: 30px auto; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .gate.single { max-width: 440px; grid-template-columns: 1fr; }
+  .gate .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 22px; }
+  .gate h2 { margin: 0 0 6px; font-size: 20px; }
+  .gate p { margin: 0 0 14px; color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
+  .gate .text-input { margin-bottom: 10px; }
+  .gate .err { color: var(--warn); font-size: 14px; margin: 4px 0 10px; }
+  .invite-code { font-size: 28px; font-weight: 700; letter-spacing: .08em; margin: 6px 0 2px; }
+  .copy-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .copy-row input { flex: 1; font-size: 13px; }
+  .person { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .person b { font-size: 15px; }
+  .person small { display: block; color: var(--ink-soft); font-size: 13px; }
+  .person .dev { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ink-soft); padding: 4px 0 0 10px; }
+  .link-btn { border: 0; background: none; color: var(--ink-soft); text-decoration: underline; cursor: pointer; font-size: 13px; padding: 2px 4px; }
+  .now-playing { position: fixed; left: 28px; bottom: 18px; display: flex; gap: 14px; align-items: center; max-width: calc(100vw - 56px);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 8px 8px 20px; box-shadow: 0 6px 24px rgba(29,36,51,.18); z-index: 55; }
+  .now-playing > div { min-width: 0; }
+  .now-playing b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gate[hidden], .now-playing[hidden], .console-chip[hidden] { display: none; }
+  .gate.home { max-width: 900px; }
+  .home-head { grid-column: 1 / -1; }
+  .home-head h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -.01em; }
+  .home-head p { margin: 0; color: var(--ink-soft); }
+  .home-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .home-row:last-child { border-bottom: 0; }
+  .gate .panel .primary { margin-top: 16px; height: 48px; font-size: 16px; }
+  body.playing .toast { bottom: 96px; }
+  body.playing .hint-bar { display: none; }
+  @media (max-width: 640px) { .now-playing { left: 12px; right: 12px; bottom: 12px; max-width: none; justify-content: space-between; } }
+  .now-playing b { display: block; font-size: 15px; }
+  .now-playing small { color: var(--ink-soft); font-size: 13px; }
+  .now-playing .ghost { margin: 0; white-space: nowrap; }
+  .tool-mini { display: grid; place-items: center; font-weight: 700; color: var(--ink-soft); background: var(--plastic-2); }
+  .tool-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .tool-row b { display: block; font-size: 15px; }
+  .tool-row small { color: var(--ink-soft); font-size: 13px; }
 
   .toast {
     position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; z-index: 60;
     background: var(--ink); color: var(--plastic); padding: 12px 20px; border-radius: 999px; font-size: 15px;
-    transition: opacity .2s, transform .2s; pointer-events: none;
+    transition: opacity .2s, transform .2s; pointer-events: none; max-width: min(640px, 92vw); text-align: center; border-radius: 18px;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -329,6 +385,72 @@
   }
   [data-theme="psp"] .mark { width: 30px; height: 14px; border-radius: 50%; border-top: 3px solid var(--led); transform: rotate(-8deg); }
 
+  [data-theme="nes"] {
+    --led: #c8102e; --led-glow: rgba(200,16,46,.3);
+    --wash: rgba(200,16,46,.10);
+    --chip-on-bg: #2a2a2e; --chip-on-ink: #fff;
+  }
+  [data-theme="nes"] .mark { width: 30px; height: 14px; border-radius: 3px; background:
+      radial-gradient(circle, #c8102e 2.6px, transparent 3px) 19px 4px / 6px 6px no-repeat,
+      radial-gradient(circle, #c8102e 2.6px, transparent 3px) 13px 4px / 6px 6px no-repeat,
+      linear-gradient(#2a2a2e, #2a2a2e) 4px 6px / 6px 2px no-repeat,
+      linear-gradient(#2a2a2e, #2a2a2e) 6px 4px / 2px 6px no-repeat,
+      #bdbcc0; }
+
+  [data-theme="snes"] {
+    --led: #5b4a9e; --led-glow: rgba(91,74,158,.3);
+    --wash: rgba(91,74,158,.12);
+    --chip-on-bg: #5b4a9e; --chip-on-ink: #fff;
+  }
+  [data-theme="snes"] .mark { width: 22px; height: 22px; background:
+      radial-gradient(circle, #3a9a4a 4px, transparent 4.5px) 7px 0 / 9px 9px no-repeat,
+      radial-gradient(circle, #2d5fc0 4px, transparent 4.5px) 0 7px / 9px 9px no-repeat,
+      radial-gradient(circle, #d43b3b 4px, transparent 4.5px) 14px 7px / 9px 9px no-repeat,
+      radial-gradient(circle, #e6b62a 4px, transparent 4.5px) 7px 14px / 9px 9px no-repeat; }
+
+  [data-theme="gb"] {
+    --led: #4f7a1d; --led-glow: rgba(79,122,29,.3);
+    --wash: rgba(139,172,15,.16);
+    --chip-on-bg: #4f7a1d; --chip-on-ink: #fff;
+  }
+  [data-theme="gb"] .mark { width: 24px; height: 20px; border-radius: 3px 3px 3px 8px; border: 3px solid #8d8a80; background: #9bbc0f; }
+
+  [data-theme="gbc"] {
+    --led: #6a3fa3; --led-glow: rgba(106,63,163,.3);
+    --wash: rgba(106,63,163,.12);
+    --chip-on-bg: #6a3fa3; --chip-on-ink: #fff;
+  }
+  [data-theme="gbc"] .mark { width: 22px; height: 22px; border-radius: 5px; background: linear-gradient(135deg, #e04f7d, #f2b33d 35%, #46b37a 65%, #3b7fd6); }
+
+  [data-theme="gba"] {
+    --led: #4a3ca6; --led-glow: rgba(74,60,166,.3);
+    --wash: rgba(74,60,166,.12);
+    --chip-on-bg: #4a3ca6; --chip-on-ink: #fff;
+  }
+  [data-theme="gba"] .mark { width: 34px; height: 16px; border-radius: 9px; background: linear-gradient(#2e3138, #2e3138) center / 14px 9px no-repeat, #4a3ca6; }
+
+  /* ---------- Controls ---------- */
+  .legend { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; }
+  .legend td { padding: 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .legend tr:last-child td { border-bottom: 0; }
+  .legend td:first-child { font-weight: 600; width: 34%; }
+  .legend td:nth-child(2) { color: var(--ink-soft); }
+  .kbd { display: inline-block; min-width: 26px; padding: 1px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
+         border-radius: 6px; background: var(--input-bg); font-size: 13px; font-weight: 600; text-align: center; white-space: nowrap; }
+  .map-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .map-row:last-child { border-bottom: 0; }
+  .map-row b { font-size: 15px; }
+  .map-row small { display: block; color: var(--ink-soft); font-size: 13px; }
+  .map-row small a { color: var(--led); }
+  .key-btn { min-width: 74px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); cursor: pointer; font-weight: 600; }
+  .key-btn:disabled { opacity: .35; cursor: default; }
+  .key-btn.listening { border-color: var(--led); box-shadow: 0 0 0 3px var(--led-glow); }
+  .pos-select { height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); padding: 0 8px; font-size: 14px; }
+  .console-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  .pad-test { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pad-test span { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; color: var(--ink-soft); transition: background .08s; }
+  .pad-test span.on { background: var(--led); border-color: var(--led); color: var(--led-ink); }
+
   /* ---------- Small screens ---------- */
   @media (max-width: 640px) {
     .top { padding: 12px 16px; gap: 10px; flex-wrap: wrap; }
@@ -354,6 +476,9 @@
     <div class="leds" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
     RetroShelf
   </div>
+  <label class="lib-pick" id="libPickWrap" hidden><span class="sr">Library</span><select id="libPick"></select></label>
+  <label class="lib-pick" id="devPickWrap" hidden><span class="sr">Playing on</span><select id="devPick"></select></label>
+  <span class="console-chip" id="consoleChip" hidden></span>
   <label class="search">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="search" type="search" placeholder="Search your games" aria-label="Search your games">
@@ -370,10 +495,14 @@
 <nav class="filters" id="filters" aria-label="Consoles"></nav>
 
 <main>
+  <div id="invites"></div>
   <div class="shelf-head" id="shelfHead" hidden><i class="mark" aria-hidden="true"></i><h1></h1><span></span></div>
   <div class="shelf" id="shelf"></div>
   <div class="empty" id="empty" hidden></div>
+  <section class="gate" id="gate" hidden></section>
 </main>
+
+<div class="now-playing" id="nowPlaying" role="status" hidden></div>
 
 <div class="scrim" id="scrim"></div>
 <aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -404,7 +533,18 @@ const CONSOLES = {
   ps2:  { name: "PS2",      case: "var(--case-ps2)" },
   ps1:  { name: "PS1",      case: "var(--case-ps1)" },
   psp:  { name: "PSP",      case: "var(--case-psp)", light: true },
+  nes:  { name: "NES",      case: "var(--case-nes)" },
+  snes: { name: "SNES",     case: "var(--case-snes)", light: true },
+  gb:   { name: "Game Boy", short: "GB", case: "var(--case-gb)", light: true },
+  gbc:  { name: "Game Boy Color", short: "GBC", case: "var(--case-gbc)" },
+  gba:  { name: "Game Boy Advance", short: "GBA", case: "var(--case-gba)" },
+  pce:  { name: "PC Engine", short: "PCE", case: "var(--case-pce)", light: true },
+  sms:  { name: "Master System", short: "SMS", case: "var(--case-sms)" },
+  gg:   { name: "Game Gear", short: "GG", case: "var(--case-gg)" },
+  ws:   { name: "WonderSwan", short: "WS", case: "var(--case-ws)", light: true },
 };
+
+const CARTRIDGE_CONSOLES = ["nes", "snes", "gb", "gbc", "gba", "pce", "sms", "gg", "ws"];
 
 const mockGames = [
   { id: 1,  title: "Mario Kart Wii",             console: "wii",  sizeGB: 2.1, players: "1–4", installed: true,  controller: "Wii Remote or gamepad" },
@@ -423,6 +563,13 @@ const mockGames = [
   { id: 14, title: "Kingdom Hearts II",          console: "ps2",  sizeGB: 3.1, players: "1",   installed: false, controller: "Gamepad" },
   { id: 15, title: "Spyro the Dragon",           console: "ps1",  sizeGB: 0.4, players: "1",   installed: false, controller: "Gamepad" },
   { id: 16, title: "Patapon",                    console: "psp",  sizeGB: 0.3, players: "1",   installed: false, controller: "Gamepad" },
+  { id: 17, title: "Super Mario Bros. 3",        console: "nes",  sizeGB: 0.0004, players: "1–2", installed: true,  controller: "Gamepad or keyboard" },
+  { id: 18, title: "The Legend of Zelda",        console: "nes",  sizeGB: 0.0001, players: "1",   installed: false, controller: "Gamepad or keyboard" },
+  { id: 19, title: "Super Metroid",              console: "snes", sizeGB: 0.003, players: "1",   installed: false, controller: "Gamepad" },
+  { id: 20, title: "Super Mario Kart",           console: "snes", sizeGB: 0.0005, players: "1–2", installed: false, controller: "Gamepad" },
+  { id: 21, title: "Pokémon Red Version",        console: "gb",   sizeGB: 0.001, players: "1",   installed: false, controller: "Gamepad or keyboard" },
+  { id: 22, title: "The Legend of Zelda: Oracle of Seasons", console: "gbc", sizeGB: 0.001, players: "1", installed: false, controller: "Gamepad or keyboard" },
+  { id: 23, title: "Metroid Fusion",             console: "gba",  sizeGB: 0.008, players: "1",   installed: false, controller: "Gamepad" },
 ];
 
 const mockSettings = {
@@ -448,14 +595,33 @@ const mockApi = (() => {
   return {
     get_library:   async () => structuredClone(mockGames),
     get_settings:  async () => structuredClone(mockSettings),
+    get_controls:  async () => null,      // controls are edited through dev_server.py or the app
+    save_controls: async () => null,
+    control_legend: async () => [],
     save_settings: async (s) => { Object.assign(mockSettings, s); return true; },
     start_download:async (id) => { downloads[id] = { progress: 0, speedMBs: 5 }; return true; },
     cancel_download:async (id) => { delete downloads[id]; return true; },
     get_downloads: async () => structuredClone(downloads),
     launch_game:   async (id, opts) => { console.log("launch", id, opts); return true; },
+    emulator_for:  async (id) => ["wii", "gc"].includes(mockGames.find(g => g.id === id)?.console) ? "Dolphin" : "RetroArch",
     remove_game:   async (id) => { mockGames.find(g => g.id === id).installed = false; return true; },
   };
 })();
+
+const padIds = () => [...(navigator.getGamepads?.() || [])].filter(Boolean).map(p => p.id);
+
+function keyLabel(k) {
+  const n = { enter: "Enter", backspace: "Backspace", escape: "Esc", space: "Space", tab: "Tab", lshift: "Left Shift", rshift: "Right Shift",
+              up: "↑", down: "↓", left: "←", right: "→", minus: "-", equals: "=" };
+  return k ? (n[k] || k.toUpperCase()) : "—";
+}
+function neutralKey(e) {
+  if (/^[a-z0-9]$/i.test(e.key)) return e.key.toLowerCase();
+  const m = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "enter", Backspace: "backspace", " ": "space", Tab: "tab", "-": "minus", "=": "equals" };
+  if (m[e.key]) return m[e.key];
+  if (e.key === "Shift") return e.code === "ShiftRight" ? "rshift" : "lshift";
+  return null;
+}
 
 let api = mockApi;
 
@@ -463,9 +629,21 @@ let api = mockApi;
 const httpApi = new Proxy({}, {
   get: (_, name) => async (...args) => {
     const r = await fetch(`/api/${name}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ args }) });
+    if (r.status === 401) { location.href = "/"; return { error: "Sign in first." }; }   // back to the sign-in page
     return r.json();
   }
 });
+async function loadSession() {
+  const a = await api.auth_state();
+  const away = a.target && !a.target.here;                  // controlling another computer
+  state.session = { ...a, role: a.remote || away ? "remote" : "local",
+                    consoleName: a.target ? a.target.name : a.consoleName };
+  // A browser that hasn't picked a computer browses its libraries (like the Plex website);
+  // games play once a computer is picked from the Playing on menu.
+  state.browsing = !!(a.signedIn && a.remote && !a.target);
+  state.choosing = false;
+  return state.session;
+}
 async function detectLocalServer() {
   if (!location.protocol.startsWith("http")) return false;
   try { const r = await fetch("/api/ping"); return r.ok; } catch { return false; }
@@ -476,6 +654,8 @@ window.addEventListener("pywebviewready", async () => {
   api = window.pywebview.api;
   await api.get_library();                 // checks the server, so settings know if it's online
   state.settings = await api.get_settings();
+  state.controls = await api.get_controls(padIds());
+  state.legends = {};
   refresh._sig = null;
   await refresh();
 });
@@ -483,7 +663,9 @@ window.addEventListener("pywebviewready", async () => {
 /* =====================================================================
    State
    ===================================================================== */
-const state = { games: [], settings: null, downloads: {}, filter: "all", installedOnly: false, query: "", openGameId: null, sheet: null };
+const state = { games: [], settings: null, downloads: {}, filter: "all", installedOnly: false, query: "", openGameId: null, sheet: null,
+                controls: null, legends: {}, capture: null, toolJobs: {}, toolInfo: null, libs: { servers: [], invites: [], current: null }, members: null, session: null, people: null, invite: null, nowPlaying: null, closeFailed: false, gateError: "", mapConsole: "nes", advancedOpen: false,
+                layerType: "xbox", pendingPreset: null, waitPad: null, waitKnown: [] };
 
 const $ = (s, el = document) => el.querySelector(s);
 
@@ -521,7 +703,7 @@ function caseHtml(game, extra = "") {
     <div class="art" style="${artStyle(game)}">
       <span class="art-title">${esc(game.title)}</span>
       ${game.coverUrl ? `<img class="cover-img" src="${esc(game.coverUrl)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
-      <span class="art-console">${c.name}</span>
+      <span class="art-console">${c.short || c.name}</span>
       ${extra}
     </div></div>`;
 }
@@ -533,11 +715,26 @@ function ring(p) {
       stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}" transform="rotate(-90 17 17)"/></svg>`;
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const gb = n => n < 1 ? `${Math.round(n * 1000)} MB` : `${n.toFixed(1)} GB`;
+const gb = n => n < 0.001 ? `${Math.max(1, Math.round(n * 1e6))} KB` : n < 1 ? `${Math.round(n * 1000)} MB` : `${n.toFixed(1)} GB`;
 function eta(game, d) {
   const remainingMB = game.sizeGB * 1024 * (1 - d.progress);
   const min = Math.ceil(remainingMB / (d.speedMBs || 5) / 60);
   return min <= 1 ? "less than a minute left" : `about ${min} min left`;
+}
+
+/* Emulators RetroShelf can install */
+const TOOL_LABEL = { dolphin: "Dolphin", retroarch: "RetroArch", mesen_libretro: "the NES core",
+                     snes9x_libretro: "the SNES core", mgba_libretro: "the Game Boy core" };
+const toolList = keys => {
+  const n = keys.map(k => TOOL_LABEL[k] || k);
+  return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
+};
+const jobActive = j => j && ["queued", "downloading", "installing"].includes(j.state);
+function jobText(j) {
+  if (j.state === "queued") return `Waiting to install ${j.name}`;
+  if (j.state === "installing") return j.note ? `Installing ${j.note}` : `Setting up ${j.name}`;
+  const what = j.note || j.name;
+  return j.totalMB ? `Downloading ${what}, ${Math.round(j.progress * 100)}% of ${j.totalMB} MB` : `Downloading ${what}`;
 }
 
 /* =====================================================================
@@ -545,7 +742,7 @@ function eta(game, d) {
    ===================================================================== */
 function renderFilters() {
   const counts = state.games.reduce((m, g) => (m[g.console] = (m[g.console] || 0) + 1, m), {});
-  const items = [["all", "All games", state.games.length], ...Object.keys(CONSOLES).filter(k => counts[k]).map(k => [k, CONSOLES[k].name, counts[k]])];
+  const items = [["all", "All games", state.games.length], ...Object.keys(CONSOLES).filter(k => counts[k]).map(k => [k, CONSOLES[k].short || CONSOLES[k].name, counts[k]])];
   filtersEl.innerHTML = items.map(([k, label, n]) =>
     `<button class="chip" data-filter="${k}" aria-pressed="${state.filter === k}">${label}<span class="count">${n}</span></button>`).join("") +
     `<label class="toggle-installed">Installed only <button class="switch" id="installedOnly" role="switch" aria-checked="${state.installedOnly}" aria-label="Show installed games only"></button></label>`;
@@ -559,15 +756,203 @@ function visibleGames() {
     (!q || g.title.toLowerCase().includes(q)));
 }
 
+/* ---------- Setup, sign-in and the library ---------- */
+const isRemote = () => state.session?.role === "remote";
+const isBrowsing = () => !!state.browsing;
+
+/* RetroShelf for another computer: the zip this page serves (bundle.py). It sets itself
+   up, connects to these accounts and keeps itself up to date. */
+const DL = (() => {
+  const ua = navigator.userAgent, phone = /iPhone|iPad|Android/i.test(ua), mac = !phone && /Macintosh|Mac OS X/.test(ua);
+  return { phone, os: mac ? "mac" : "windows", name: mac ? "Mac" : "Windows", other: mac ? "windows" : "mac", otherName: mac ? "Windows" : "Mac" };
+})();
+function downloadHtml() {
+  if (DL.phone) return `<p class="hint" style="margin-top:10px">RetroShelf runs on Windows and Mac computers. Open this page on one to download it.</p>`;
+  return `<button class="primary" data-download="${DL.os}" style="margin-top:12px"><span>Download RetroShelf for ${DL.name}</span></button>
+    <p class="hint" style="margin-top:8px">Unzip it and open Start RetroShelf. It sets itself up, connects to your account and opens in your browser.
+    <button class="link-btn" data-download="${DL.other}">Get the ${DL.otherName} version</button></p>`;
+}
+document.addEventListener("click", e => {
+  const d = e.target.closest("[data-download]"); if (!d) return;
+  location.href = `/download/RetroShelf.zip?os=${encodeURIComponent(d.dataset.download)}`;
+  toast("Downloading RetroShelf", 4000);
+});
+async function loadDevices() {
+  const [r, acct] = await Promise.all([api.list_devices(), api.account_overview()]);
+  state.devices = (r && r.devices) || [];
+  state.account = acct && !acct.error ? acct : { invites: [], servers: [] };
+  return state.devices;
+}
+
+function renderDevicePicker() {
+  const wrap = $("#devPickWrap"), sel = $("#devPick"), S = state.session;
+  const devs = state.devices || [];
+  const local = S && !S.remote;
+  wrap.hidden = !S || (local && !devs.length);
+  const cur = S?.target?.id || "";
+  const opts = (local ? [`<option value="">Playing on this computer</option>`]
+    : [`<option value="" ${cur ? "" : "selected"}>${devs.length ? "Pick a computer to play on" : "No computers on right now"}</option>`]).concat(
+    devs.map(d => `<option value="${esc(d.id)}" ${d.id === cur ? "selected" : ""}>Playing on ${esc(d.name)}${d.here ? " (this one)" : ""}</option>`));
+  if (cur && !devs.some(d => d.id === cur)) opts.push(`<option value="${esc(cur)}" selected>Playing on ${esc(S.target.name || "a computer")} (not answering)</option>`);
+  const html = opts.join("");
+  if (sel.innerHTML !== html && document.activeElement !== sel) sel.innerHTML = html;
+}
+
+async function setTarget(id, library) {
+  const r = await api.set_target(id || null);
+  if (r && r.error) { toast(r.error, 6000); renderDevicePicker(); return; }
+  state.choosing = false;
+  await loadSession();
+  if (library && r.target) await api.choose_library(library);     // keep showing the same library there
+  state.settings = await api.get_settings();
+  state.games = []; state.libs = { servers: [], invites: [], current: null }; refresh._sig = null;
+  renderGate(); renderDevicePicker(); renderLibraries(); renderNowPlaying();
+  await refresh(true);
+  toast(isBrowsing() ? "Browsing your libraries. Pick a computer to play." : isRemote() ? `Playing on ${state.session.consoleName}` : "Playing on this computer");
+}
+
+/* Play on: a browser picks one of the account's computers from a game's page.
+   The game then downloads and plays there, and this page controls it. */
+async function playOn(deviceId) {
+  const gameId = state.openGameId;
+  closeSheet();
+  await setTarget(deviceId, state.libs.current);
+  if (isBrowsing()) return;                                       // it didn't answer
+  if (state.games.find(x => x.id === gameId)) openSheet("game", gameId);
+  else toast(`${state.session.consoleName} can't see this library right now.`, 6000);
+}
+
+/* The landing page: shown to a browser on another device until it picks a computer,
+   and on a computer whose account has no libraries yet. */
+const atHome = () => !!(state.choosing || state.homeLocal);
+function renderGate() {
+  const gate = $("#gate"), S = state.session;
+  const home = atHome();
+  gate.hidden = !home;
+  $("#filters").hidden = home; $("#shelf").hidden = home; $("#invites").hidden = home;
+  if (home) { $("#empty").hidden = true; $("#libPickWrap").hidden = true; }
+  const chip = $("#consoleChip");
+  chip.hidden = !S || !S.username;
+  if (S) chip.textContent = S.username;
+  renderDevicePicker();
+  if (!home) return;
+  const browser = !!S.remote, devs = state.devices, acct = state.account || { invites: [], servers: [] };
+  const invites = acct.invites.length ? acct.invites.map(i => `<div class="home-row">
+      <div><b>${esc(i.owner)}</b> shared <b>${esc(i.name)}</b> with you.</div>
+      <div class="secondary-row" style="margin:6px 0 0"><button class="ghost" data-invite="${esc(i.id)}" data-accept="1">Accept</button>
+      <button class="ghost" data-invite="${esc(i.id)}" data-accept="">Decline</button></div></div>`).join("")
+    : `<p>No invites right now. Give people your username, <b>${esc(S.username)}</b>, so they can share their library with you. Invites show up here.</p>`;
+  const libs = acct.servers.length ? `<div class="panel"><h2>Your libraries</h2>
+      <p>${acct.servers.map(sv => `<b>${esc(sv.name)}</b>${sv.role === "shared" ? ` from ${esc(sv.owner)}` : " (yours)"}${sv.online ? "" : " · offline"}`).join("<br>")}</p>
+      <p>${browser ? "Pick a computer below to play them." : ""}</p></div>` : "";
+  const host = browser
+    ? `<p>Hosting runs on the computer that has your games, so it can't start from a browser. Install RetroShelf on that computer, sign in as <b>${esc(S.username)}</b>, and choose Host a library there.</p>`
+    : `<p>Share games from this computer. Put them in one folder with a folder per console (wii, ngc, nes, snes, gb, gbc, gba).</p>
+       <label class="field-label" for="homeFolder">Games folder</label>
+       <input class="text-input" id="homeFolder" value="${esc(state.settings?.suggestedFolder || "")}" placeholder="/Users/you/Games" spellcheck="false">
+       <label class="field-label" for="homeName" style="margin-top:10px">Library name</label>
+       <input class="text-input" id="homeName" placeholder="${esc(S.username)}'s library">
+       <button class="primary" data-home="host"><span>Start hosting</span></button>`;
+  const computers = !browser ? "" : `<div class="panel"><h2>Play on a computer</h2>
+      <p>This browser can control any computer that's on, on this network, and signed in as <b>${esc(S.username)}</b>.</p>
+      ${devs === undefined ? `<p>Looking…</p>` : devs.length
+        ? `<div class="secondary-row" style="flex-direction:column">${devs.map(d => `<button class="ghost" data-device="${esc(d.id)}">${esc(d.name)}${d.here ? " (serving this page)" : ""}</button>`).join("")}</div>`
+        : `<p>None are on right now. Games play on a computer running RetroShelf, not in a browser.</p>${downloadHtml()}`}
+      <div class="secondary-row"><button class="ghost" data-gate-act="look">Look again</button></div></div>`;
+  gate.className = "gate home";
+  gate.innerHTML = `<div class="home-head"><h1>Welcome, ${esc(S.username)}</h1><p>Join a library someone shared with you, or host your own.</p></div>
+    <div class="panel"><h2>Invites</h2>${invites}</div>
+    <div class="panel"><h2>Host a library</h2>${host}</div>
+    ${computers}${libs}`;
+}
+
+function copyText(text, input) {
+  const done = () => toast("Copied");
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(done, () => { input?.select(); });
+  input?.select(); try { document.execCommand("copy"); done(); } catch { toast("Select the text and copy it"); }
+}
+
+function hostingSectionHtml(s) {
+  const h = s.hosting;
+  if (!h) return `<h3>Host a library</h3>
+    <p class="hint">Share games from this computer. Put them in one folder with a folder per console (wii, ngc, nes, snes, gb, gbc, gba). It's listed under your account, and you choose who to share it with.</p>
+    <div class="field"><label class="field-label" for="hostFolder">Games folder</label>
+      <input class="text-input" id="hostFolder" value="${esc(s.suggestedFolder || "")}" placeholder="/Users/you/Games" spellcheck="false"></div>
+    <div class="field"><label class="field-label" for="hostName">Library name</label>
+      <input class="text-input" id="hostName" placeholder="${esc(s.username)}'s library"></div>
+    <div class="secondary-row"><button class="ghost" data-act="start-hosting">Start hosting</button></div>`;
+  if (!h.mine) return `<h3>Host a library</h3>
+    <div class="status-line"><span class="dot"></span><div><b>Hosting ${esc(h.name)}</b>Started by another account on this computer. Only that account can manage it.</div></div>`;
+  const M = state.members;
+  const members = M ? (M.length ? M.map(m => `<div class="person"><b>${esc(m.username)}</b>
+      <button class="link-btn" data-unshare="${esc(m.id)}">${m.status === "pending" ? "Cancel invite" : "Remove"}</button>
+      <small>${m.status === "pending" ? "Invited, hasn't accepted yet" : "Can download and play"}</small></div>`).join("")
+      : `<p class="hint">Not shared with anyone yet.</p>`) : "";
+  return `<h3>Host a library</h3>
+    <div class="status-line ok"><span class="dot"></span><div><b>Hosting ${esc(h.name)}</b>
+      Games come from ${esc(h.folder)}.${h.addresses.length ? ` Reachable at ${esc(h.addresses.join(", "))}.` : ""}</div></div>
+    <div class="field" style="margin-top:14px"><label class="field-label" for="shareName">Share with someone</label>
+      <div class="copy-row" style="margin-top:0"><input class="text-input" id="shareName" placeholder="their username" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button class="ghost" data-act="share" style="flex:0 0 auto;padding:0 18px">Share</button></div>
+      <small style="display:block;color:var(--ink-soft);font-size:13px;margin-top:6px">They need a RetroShelf account. They'll see your invite in their app and accept it.</small></div>
+    ${members ? `<div class="field"><span class="field-label">Shared with</span>${members}</div>` : ""}
+    <div class="secondary-row"><button class="ghost" data-act="stop-hosting">Stop hosting</button></div>`;
+}
+
+function accountSectionHtml(s) {
+  return `<h3>Your account</h3>
+    <div class="status-line ok"><span class="dot"></span><div><b>Signed in as ${esc(s.username)}</b>
+      ${s.hubHere ? "Accounts are run on this computer." : `Accounts are run at ${esc(s.hubAddress)}.`}</div></div>
+    ${state.pwOpen ? `<div class="field" style="margin-top:12px">
+        <label class="field-label" for="pwOld">Current password</label><input class="text-input" type="password" id="pwOld" autocomplete="current-password">
+        <label class="field-label" for="pwNew" style="margin-top:10px">New password</label><input class="text-input" type="password" id="pwNew" autocomplete="new-password">
+        <small style="display:block;color:var(--ink-soft);font-size:13px;margin-top:6px">At least 8 characters. Your other devices will be signed out.</small>
+        <div class="secondary-row"><button class="ghost" data-act="pw-save">Change password</button><button class="ghost" data-act="pw-cancel">Cancel</button></div></div>`
+      : `<div class="secondary-row"><button class="ghost" data-act="pw-open">Change password</button><button class="ghost" data-act="sign-out">Sign out</button></div>`}`;
+}
+
+function remoteSectionHtml(s) {
+  return `<h3>Control from another device</h3>
+    <div class="field switch-row">
+      <div><span class="field-label" style="margin:0">Let my other devices control this one</span><small>Your phone or another computer on this Wi-Fi, signed in to the same account, can pick games and close them here. Pick this computer from the Playing on menu there.</small></div>
+      <button class="switch" role="switch" data-act="toggle-remote" aria-checked="${s.remoteEnabled}" aria-label="Let my other devices control this one"></button>
+    </div>
+    ${s.remoteEnabled ? `<div class="status-line"><span class="dot"></span><div><b>On your phone, open ${esc(s.consoleAddresses[0] || "this computer's address")}</b>
+      Then sign in with your account and pick ${esc(s.deviceName || "this computer")} from the Playing on menu.</div></div>` : ""}`;
+}
+
+function renderNowPlaying() {
+  const el = $("#nowPlaying"), np = state.nowPlaying;
+  document.body.classList.toggle("playing", !!np);
+  if (!np) { el.hidden = true; state.closeFailed = false; return; }
+  el.hidden = false;
+  el.innerHTML = `<div><b>${esc(np.title)}</b><small>Playing in ${esc(np.emulator)}${isRemote() ? ` on ${esc(state.session.consoleName)}` : ""}</small></div>
+    <button class="ghost" data-act="close-game">Close game</button>
+    ${state.closeFailed ? `<button class="ghost" data-act="force-close">Force close</button>` : ""}`;
+}
+
+function renderLibraries() {
+  const L = state.libs, wrap = $("#libPickWrap"), sel = $("#libPick");
+  wrap.hidden = !L.servers.length;
+  const opts = L.servers.map(sv => `<option value="${esc(sv.id)}" ${sv.id === L.current ? "selected" : ""}>${esc(sv.name)}${sv.here ? " (this computer)" : sv.role === "shared" ? ` · ${esc(sv.owner)}` : ""}${sv.online ? "" : " · offline"}</option>`).join("");
+  if (sel.innerHTML !== opts && document.activeElement !== sel) sel.innerHTML = opts;
+  $("#invites").innerHTML = (L.invites || []).map(i => `<div class="invite-bar" role="status">
+      <div><b>${esc(i.owner)}</b> shared <b>${esc(i.name)}</b> with you.</div>
+      <div class="secondary-row" style="margin:0"><button class="ghost" data-invite="${esc(i.id)}" data-accept="1">Accept</button>
+      <button class="ghost" data-invite="${esc(i.id)}" data-accept="">Decline</button></div></div>`).join("");
+}
+
 function renderShelf() {
   const list = visibleGames();
   const emptyEl = $("#empty");
   if (!list.length) {
     shelfEl.innerHTML = "";
     emptyEl.hidden = false;
-    emptyEl.innerHTML = !state.games.length
+    emptyEl.innerHTML = !state.libs.servers.length
+      ? `<strong>No libraries yet</strong>`
+      : !state.games.length
       ? (state.settings?.serverOnline === false
-          ? `<strong>Can't reach the game library</strong>Make sure Tailscale is on and you're signed in, then reopen RetroShelf.`
+          ? `<strong>Can't reach the game library</strong>Check that the computer sharing it is on and running RetroShelf. Games you've downloaded show up here even when it's off.`
           : `<strong>The library is empty</strong>Games added to the server will show up here.`)
       : state.installedOnly && !state.query
       ? `<strong>Nothing installed here yet</strong>Turn off "Installed only" to see games you can download.`
@@ -577,7 +962,8 @@ function renderShelf() {
   emptyEl.hidden = true;
   shelfEl.innerHTML = list.map(g => {
     const d = state.downloads[g.id];
-    const status = d ? `${Math.round(d.progress * 100)}% downloaded` : g.installed ? "Ready to play" : gb(g.sizeGB);
+    const status = d && d.error ? "Download didn't finish" : d ? `${Math.round(d.progress * 100)}% downloaded`
+      : g.installed && (g.needs || []).length ? `Needs ${toolList(g.needs)}` : g.installed ? "Ready to play" : gb(g.sizeGB);
     return `<button class="game" data-id="${g.id}" aria-label="${esc(g.title)}, ${CONSOLES[g.console].name}, ${status}">
       ${caseHtml(g, d ? ring(d.progress) : "")}
       <div class="game-title">${esc(g.title)}</div>
@@ -587,7 +973,7 @@ function renderShelf() {
 }
 
 function renderBadge() {
-  const n = Object.keys(state.downloads).length, b = $("#dlBadge");
+  const n = Object.keys(state.downloads).length + Object.values(state.toolJobs).filter(j => j.state !== "done").length, b = $("#dlBadge");
   b.textContent = n; b.classList.toggle("show", n > 0);
 }
 
@@ -596,6 +982,16 @@ function openSheet(kind, gameId = null) {
   state.sheet = kind; state.openGameId = gameId;
   const g = gameId && state.games.find(x => x.id === gameId);
   if (g) sheetEl.dataset.theme = g.console; else delete sheetEl.dataset.theme;
+  if (kind === "settings") state.pwOpen = false;
+  if (kind === "settings" && !isRemote() && state.settings?.hosting?.mine) {
+    api.get_members().then(r => { state.members = r.members || []; if (state.sheet === "settings") renderLibraryBox(); });
+  }
+  if (kind === "settings" && api.get_tools && !isBrowsing()) {
+    api.get_tools().then(t => { state.toolInfo = t && !t.error ? t : null; const box = $("#toolsBox"); if (box) box.innerHTML = toolsHtml(); });
+  }
+  if (g && !state.legends[g.id] && !isBrowsing()) {
+    api.control_legend(g.id, padIds()).then(rows => { state.legends[g.id] = rows || []; if (state.openGameId === g.id) renderSheet(); });
+  }
   renderSheet();
   sheetEl.classList.add("open"); scrimEl.classList.add("open");
   setTimeout(() => (sheetEl.querySelector(".primary:not([aria-disabled]), .ghost, .seg button, input") || $("#closeSheet")).focus(), 60);
@@ -609,7 +1005,7 @@ function closeSheet() {
 }
 
 function gameOpts(id) {
-  return state.settings.perGame[id] || { graphics: state.settings.hardwareTier, controller: "Auto", reduceStutter: true };
+  return state.settings.perGame[id] || { graphics: state.settings.hardwareTier, controller: "Auto", reduceStutter: true, fullscreen: false, picture: "Sharp" };
 }
 
 function renderSheet() {
@@ -618,10 +1014,33 @@ function renderSheet() {
     const g = state.games.find(x => x.id === state.openGameId); if (!g) return closeSheet();
     const d = state.downloads[g.id], o = gameOpts(g.id);
     title.textContent = CONSOLES[g.console].name;
-    let action;
-    if (d) action = `<button class="primary busy" aria-disabled="true"><span class="fill" style="width:${d.progress * 100}%"></span><span>Downloading ${Math.round(d.progress * 100)}%, ${eta(g, d)}</span></button>`;
+    const needs = g.needs || [];
+    const jobs = needs.map(k => state.toolJobs[k]).filter(Boolean);
+    const running = jobs.find(jobActive), failed = jobs.find(j => j.state === "failed");
+    const auto = state.settings.autoInstallTools !== false;
+    let action, note = "";
+    if (isBrowsing()) {
+      const devs = state.devices || [], who = esc(state.session.username);
+      action = devs.length
+        ? devs.map((c, i) => `<button class="primary" data-play-on="${esc(c.id)}"${i ? ' style="margin-top:8px"' : ""}><span>Play on ${esc(c.name)}</span></button>`).join("")
+        : `<div class="status-line"><span class="dot"></span><div><b>No computer to play it on yet</b>Games play in RetroShelf on a computer, not in the browser, and none signed in as ${who} are on right now. To play on this one, get RetroShelf for it.</div></div>${downloadHtml()}`;
+      if (devs.length) note = `<p class="hint" style="margin-top:10px">The game downloads to that computer and plays there. This page becomes its remote.</p>`;
+    }
+    else if (d && d.error) {
+      action = `<button class="primary" data-act="download"><span>Try again</span></button>`;
+      note = `<div class="status-line warn" style="margin-top:12px"><span class="dot"></span><div><b>The download didn't finish</b>${esc(d.error)}</div></div>`;
+    }
+    else if (d) action = `<button class="primary busy" aria-disabled="true"><span class="fill" style="width:${d.progress * 100}%"></span><span>Downloading ${Math.round(d.progress * 100)}%, ${eta(g, d)}</span></button>`;
+    else if (g.installed && running) action = `<button class="primary busy" aria-disabled="true"><span class="fill" style="width:${running.progress * 100}%"></span><span>${esc(jobText(running))}</span></button>`;
+    else if (g.installed && needs.length) action = `<button class="primary" data-act="install-tools"><span>Install ${esc(toolList(needs))} to play</span></button>`;
     else if (g.installed) action = `<button class="primary" data-act="play"><span>Play</span></button>`;
-    else action = `<button class="primary" data-act="download"><span>Download (${gb(g.sizeGB)})</span></button>`;
+    else action = `<button class="primary" data-act="download"><span>Download (${gb(g.sizeGB)})${needs.length && auto ? ` + ${esc(toolList(needs))}` : ""}</span></button>`;
+    if (!note && failed) note = `<div class="status-line warn" style="margin-top:12px"><span class="dot"></span><div><b>Couldn't install ${esc(failed.name)}</b>${esc(failed.error || "")}</div></div>`;
+    else if (!note && d && running) note = `<p class="hint" style="margin-top:10px">Also getting ${esc(toolList(needs))} so this game can run.</p>`;
+    else if (!note && needs.length && !running)
+      note = `<p class="hint" style="margin-top:10px">${g.installed || auto
+        ? `RetroShelf gets ${esc(toolList(needs))} from the official site and keeps it in its own folder.`
+        : `To play, you'll also need ${esc(toolList(needs))}. Select Install after the download, or turn on automatic installs in Settings.`}</p>`;
 
     const segs = (key, label, options) => `
       <div class="field"><span class="field-label" id="lbl-${key}">${label}</span>
@@ -642,38 +1061,85 @@ function renderSheet() {
         </div>
       </div>
       ${action}
-      ${d ? `<div class="secondary-row"><button class="ghost" data-act="cancel">Cancel download</button></div>` : ""}
-      ${g.installed && !d ? `<div class="secondary-row"><button class="ghost" data-act="remove">Remove from this PC</button></div>` : ""}
+      ${note}
+      ${state.waitPad === g.id ? `
+      <div class="status-line" style="margin-top:12px"><span class="dot" style="background:var(--led)"></span><div>
+        <b>Press any button on your controller</b>
+        ${esc((state.waitKnown || []).join(" or ") || "Your controller")} isn't showing up yet. Press any button on it and the game starts with it. Or play with the keyboard.
+        <div class="secondary-row"><button class="ghost" data-act="play-keyboard">Play with keyboard</button></div>
+      </div></div>` : ""}
+      ${g.gamepadNote ? `<div class="status-line warn" style="margin-top:12px"><span class="dot"></span><div><b>Best with a gamepad</b>${esc(g.gamepadNote)}</div></div>` : ""}
+      ${d && !d.error ? `<div class="secondary-row"><button class="ghost" data-act="cancel">Cancel download</button></div>` : ""}
+      ${g.installed && !d && !(state.libs.servers.find(x => x.id === state.libs.current)?.here) ? `<div class="secondary-row"><button class="ghost" data-act="remove">Remove from ${isRemote() ? esc(state.session.consoleName) : "this computer"}</button></div>` : ""}
 
       <section class="group">
         <h3>How this game runs</h3>
         <p class="hint">Saved for this game on this PC. You can change these any time.</p>
+        ${CARTRIDGE_CONSOLES.includes(g.console) ? `
+        ${segs("picture", "Picture", ["Sharp", "Smooth"])}
+        <div class="field switch-row">
+          <div><span class="field-label" style="margin:0">Start in full screen</span><small>Opens the game filling the whole screen instead of a window.</small></div>
+          <button class="switch" role="switch" data-opt="fullscreen" aria-checked="${!!o.fullscreen}" aria-label="Start in full screen"></button>
+        </div>` : `
         ${segs("graphics", "Graphics", ["Performance", "Balanced", "Quality"])}
-        ${g.console === "wii" ? segs("controller", "Controller", ["Auto", "Wii Remote", "Gamepad"]) : ""}
+        ${g.console === "wii" ? segs("controller", "Controller", ["Auto", "Wii Remote", "Remote + mouse", "Gamepad", "Keyboard"]) : ""}
         <div class="field switch-row">
           <div><span class="field-label" style="margin:0">Reduce stutter</span><small>Smooths out hitches the first time you play. Uses a bit more power.</small></div>
           <button class="switch" role="switch" data-opt="reduceStutter" aria-checked="${o.reduceStutter}" aria-label="Reduce stutter"></button>
-        </div>
-      </section>`;
+        </div>`}
+      </section>
+      ${(state.legends[g.id] || []).length ? `
+      <section class="group">
+        <h3>Controls</h3>
+        <p class="hint">Controller on the left, keyboard on the right. Change them in Settings, Controls.</p>
+        <table class="legend"><tbody>
+          ${state.legends[g.id].map(r => `<tr><td>${esc(r.button)}</td><td>${esc(r.pad)}</td><td>${r.key.split(" / ").map(k => `<span class="kbd">${esc(k)}</span>`).join(" / ")}</td></tr>`).join("")}
+        </tbody></table>
+      </section>` : ""}`;
+    if (isBrowsing()) body.querySelectorAll("section.group").forEach(s => s.remove());   // those settings live on each computer
   }
 
   if (state.sheet === "downloads") {
     title.textContent = "Downloads";
-    const ids = Object.keys(state.downloads);
-    body.innerHTML = ids.length ? ids.map(id => {
+    const ids = Object.keys(state.downloads).filter(id => state.games.find(x => x.id == id));
+    const toolKeys = Object.keys(state.toolJobs).filter(k => state.toolJobs[k].state !== "done");
+    const games = ids.map(id => {
       const g = state.games.find(x => x.id == id), d = state.downloads[id];
       return `<div class="dl-item">
         <div class="dl-mini" style="${g.coverUrl ? `background:url('${g.coverUrl}') center/cover, ` + artStyle(g).replace("background:", "") : artStyle(g)}"></div>
         <div><b>${esc(g.title)}</b>
+          ${d.error ? `<div class="dl-meta">${esc(d.error)}</div>
+          <div class="secondary-row"><button class="ghost" data-retry-game="${g.id}">Try again</button><button class="ghost" data-clear-game="${g.id}">Clear</button></div>` : `
           <div class="bar"><i style="width:${d.progress * 100}%"></i></div>
-          <div class="dl-meta">${Math.round(d.progress * 100)}% of ${gb(g.sizeGB)}, ${eta(g, d)}</div>
+          <div class="dl-meta">${Math.round(d.progress * 100)}% of ${gb(g.sizeGB)}, ${eta(g, d)}</div>`}
         </div></div>`;
-    }).join("") : `<div class="empty" style="padding:30px 0"><strong>No downloads running</strong>Pick a game and select Download to get it on this PC.</div>`;
+    });
+    const emus = toolKeys.map(k => {
+      const j = state.toolJobs[k];
+      return `<div class="dl-item">
+        <div class="dl-mini tool-mini" aria-hidden="true">${esc(j.name.slice(0, 1))}</div>
+        <div><b>${esc(j.name)}</b>
+          ${j.state === "failed" ? `<div class="dl-meta">${esc(j.error || "Couldn't install it.")}</div>
+          <div class="secondary-row"><button class="ghost" data-retry-tool="${k}">Try again</button><button class="ghost" data-clear-tool="${k}">Clear</button></div>` : `
+          <div class="bar"><i style="width:${j.progress * 100}%"></i></div>
+          <div class="dl-meta">${esc(jobText(j))}</div>`}
+        </div></div>`;
+    });
+    body.innerHTML = games.length || emus.length ? games.concat(emus).join("")
+      : `<div class="empty" style="padding:30px 0"><strong>No downloads running</strong>Pick a game and select Download to get it on this computer.</div>`;
   }
 
+  if (state.sheet === "controls") return renderControlsPage();
+
   if (state.sheet === "settings") {
-    const s = state.settings, c = s.controllers;
     title.textContent = "Settings";
+    if (state.choosing || isBrowsing()) {
+      body.innerHTML = `<section class="group" style="margin-top:0" id="accountBox">${accountSectionHtml({ username: state.session.username, hubHere: false, hubAddress: state.session.hubHere ? state.session.consoleName : state.session.hubAddress })}</section>
+        <section class="group"><h3>This browser</h3><p class="hint">Games play in RetroShelf on a computer, and each computer keeps its own game and controller settings. Pick one from the Playing on menu to play there and see its settings.</p></section>
+        <section class="group"><h3>Play on this computer</h3>${downloadHtml()}</section>`;
+      return;
+    }
+    const s = state.settings, c = s.controllers;
     let ctrl;
     if (c.dolphinbarWrongMode) ctrl = `<div class="status-line warn"><span class="dot"></span><div><b>Your DolphinBar is in the wrong mode</b>Press the mode button on the bar until the fourth light is on, then reconnect your Wii Remotes.</div></div>`;
     else if (c.dolphinbar) ctrl = `<div class="status-line ok"><span class="dot"></span><div><b>DolphinBar connected</b>${c.dolphinbar} Wii Remote${c.dolphinbar > 1 ? "s" : ""} ready. The sensor bar is built in.</div></div>`;
@@ -681,14 +1147,26 @@ function renderSheet() {
     else ctrl = `<div class="status-line"><span class="dot"></span><div><b>No Wii Remotes found</b>Press the red sync button inside the battery cover to connect one. Games will use your gamepad until then.</div></div>`;
     if (c.gamepads) ctrl += `<div class="status-line ok"><span class="dot"></span><div><b>${c.gamepads} gamepad${c.gamepads > 1 ? "s" : ""} connected</b>Ready for any console.</div></div>`;
 
+    if (isRemote()) {
+      body.innerHTML = `<section class="group" style="margin-top:0"><h3>Remote</h3>
+        <div class="status-line ok"><span class="dot"></span><div><b>Controlling ${esc(state.session.consoleName)}</b>
+        Games you start, download or close happen on that computer. Its other settings can only be changed there.</div></div>
+        <div class="secondary-row">${state.session.remote ? `<button class="ghost" data-act="pick-computer">Stop playing there</button>`
+          : `<button class="ghost" data-act="use-here">Play on this computer instead</button>`}
+        <button class="ghost" data-act="sign-out">Sign out</button></div></section>`;
+      return;
+    }
     body.innerHTML = `
-      <section class="group" style="margin-top:0">
-        <h3>Game library</h3>
-        <div class="status-line ${s.serverOnline ? "ok" : "warn"}"><span class="dot"></span><div>
-          <b>${s.serverOnline ? "Connected to the library" : "Can't reach the library"}</b>
-          ${s.serverOnline ? "Games you download come from " + esc(s.server) + "." : "Open Tailscale and make sure you're signed in, then select Try again."}
-        </div></div>
-        ${s.serverOnline ? "" : `<div class="secondary-row"><button class="ghost" data-act="retry">Try again</button></div>`}
+      <section class="group" style="margin-top:0" id="accountBox">${accountSectionHtml(s)}</section>
+
+      <section class="group" id="libraryBox">${hostingSectionHtml(s)}</section>
+
+      <section class="group">${remoteSectionHtml(s)}</section>
+
+      <section class="group">
+        <h3>RetroShelf for another computer</h3>
+        <p class="hint">A zip with everything it needs. Unzip it and open Start RetroShelf: it sets itself up, connects to these accounts and updates itself from this computer.</p>
+        <div class="secondary-row"><button class="ghost" data-download="windows">Download for Windows</button><button class="ghost" data-download="mac">Download for Mac</button></div>
       </section>
 
       <section class="group">
@@ -700,6 +1178,10 @@ function renderSheet() {
           </div></div>
       </section>
 
+      ${controlsSummaryHtml()}
+
+      <section class="group" id="toolsBox">${toolsHtml()}</section>
+
       <section class="group">
         <h3>This PC</h3>
         <p class="hint">RetroShelf checked your hardware and picked a starting point. Each game can still be changed on its own.</p>
@@ -709,25 +1191,308 @@ function renderSheet() {
           </div></div>
         <div class="field"><label class="field-label" for="installFolder">Where games are saved</label>
           <input class="text-input" id="installFolder" value="${esc(s.installFolder)}"></div>
+      </section>
+
+      <section class="group">
+        <h3>Something not working?</h3>
+        <p class="hint">RetroShelf keeps a log of what it did. Copy the recent part and send it to whoever helps you. Passwords, keys and invite codes are left out.</p>
+        <div class="secondary-row"><button class="ghost" data-act="copy-log">Copy recent log</button></div>
+        <textarea class="text-input" id="logText" rows="6" readonly hidden style="margin-top:10px;font-size:12px"></textarea>
+        <p class="hint" style="margin-top:8px">Full log: ${esc(s.logFile || "")}</p>
       </section>`;
   }
+}
+
+function renderLibraryBox() {
+  const box = $("#libraryBox"); if (box) box.innerHTML = hostingSectionHtml(state.settings);
+}
+
+function toolsHtml() {
+  const T = state.toolInfo;
+  if (!T) return `<h3>Emulators</h3><p class="hint">Checking what's installed…</p>`;
+  if (!T.supported) return `<h3>Emulators</h3><p class="hint">RetroShelf can install emulators on Mac and Windows. On this computer, install Dolphin and RetroArch yourself.</p>`;
+  const where = { managed: "Installed by RetroShelf", system: "Found on this computer", missing: "Not installed" };
+  const rows = T.items.map(i => {
+    const j = state.toolJobs[i.key];
+    const status = jobActive(j) ? jobText(j) : j && j.state === "failed" ? `Couldn't install: ${j.error}`
+      : where[i.status] + (i.version && i.version !== "latest" ? ` (${i.version})` : "");
+    return `<div class="tool-row"><div><b>${esc(i.name)}</b><small>For ${esc(i.for)}. ${esc(status)}</small></div>
+      <span class="dot ${i.status !== "missing" ? "installed" : ""}"></span></div>`;
+  }).join("");
+  const missing = T.items.filter(i => i.status === "missing" && !jobActive(state.toolJobs[i.key])).length;
+  return `<h3>Emulators</h3>
+    <p class="hint">The programs that run the games. RetroShelf downloads them from each project's official site and keeps them in its own folder. BIOS files are never downloaded, and none of these consoles need one.</p>
+    ${rows}
+    ${missing ? `<div class="secondary-row"><button class="ghost" data-act="install-missing">Install what's missing</button></div>` : ""}
+    <div class="field switch-row">
+      <div><span class="field-label" style="margin:0">Install emulators automatically</span><small>When you download a game, RetroShelf also gets the emulator it needs if this computer doesn't have it.</small></div>
+      <button class="switch" role="switch" data-setting="autoInstallTools" aria-checked="${state.settings.autoInstallTools !== false}" aria-label="Install emulators automatically"></button>
+    </div>
+    ${T.vcredist === false ? `<div class="status-line"><span class="dot"></span><div><b>Dolphin also needs a Microsoft runtime</b>It's installed along with Dolphin. Windows will ask you to allow it.</div></div>` : ""}
+`;
+}
+
+function controlsSummaryHtml() {
+  const C = state.controls;
+  if (!C) return `
+      <section class="group">
+        <h3>Controls</h3>
+        <p class="hint">Controls can be changed when RetroShelf runs as an app or through the preview server (python3 dev_server.py).</p>
+      </section>`;
+  const w = C.data.wii_mode;
+  return `
+      <section class="group">
+        <h3>Controls</h3>
+        <p class="hint">Set your keys and gamepad buttons once, for actions like Confirm, Back and Pause. Every console uses them.</p>
+        <div class="secondary-row"><button class="ghost" data-act="open-controls">Set up controls</button></div>
+        <div class="field"><span class="field-label" id="lbl-c-wii">Wii games</span>
+          <small style="display:block;color:var(--ink-soft);font-size:13px;margin:-4px 0 8px">Wii Remotes keep their own setup. Auto uses a gamepad if one is connected, otherwise keyboard and mouse. Remote + mouse is for no sensor bar: the Wii Remote does buttons and motion, and your mouse points.</small>
+          <div class="seg" role="radiogroup" aria-labelledby="lbl-c-wii">
+            ${[["auto", "Auto"], ["real", "Wii Remote"], ["remote_mouse", "Remote + mouse"], ["gamepad", "Gamepad"], ["keyboard", "Keyboard + mouse"]].map(([v, t]) =>
+              `<button role="radio" data-control="wii_mode" data-val="${v}" aria-checked="${w === v}">${t}</button>`).join("")}
+          </div></div>
+      </section>`;
+}
+
+function renderControlsPage() {
+  const body = $("#sheetBody"), C = state.controls;
+  $("#sheetTitle").textContent = "Controls";
+  const keyBox = (capId, key, label) => `<button class="key-btn ${state.capture === capId ? "listening" : ""}" data-capture="${esc(capId)}" aria-label="Key for ${esc(label)}">
+      ${state.capture === capId ? "Press a key" : esc(keyLabel(key))}</button>`;
+  const conflictText = id => {
+    const list = C.conflicts[id];
+    if (!list) return "";
+    return `<small style="color:var(--warn)">${list.map(x => `Same ${x.field === "key" ? "key" : "gamepad button"} as ${esc(x.with)} on ${esc(x.consoles.join(", "))}`).join(". ")}</small>`;
+  };
+  const drives = a => {
+    const by = {};
+    a.drives.forEach(str => { const i = str.lastIndexOf(" "); (by[str.slice(i + 1)] ||= []).push(str.slice(0, i)); });
+    return Object.entries(by).map(([b, cons]) => `${b} on ${cons.join(", ")}`).join(". ");
+  };
+  const dirRow = (group, label, padText) => {
+    const ids = ["up", "down", "left", "right"].map(d => `${group}_${d}`);
+    return `<div class="map-row"><div><b>${label}</b><small>${padText}</small>${ids.map(conflictText).join("")}</div>
+      <div style="display:flex;gap:4px">${ids.map((id, i) => `<div style="text-align:center"><small style="color:var(--ink-soft)">${"↑↓←→"[i]}</small>${keyBox("a:" + id, C.binds[id].key, C.actions.find(a => a.id === id).label)}</div>`).join("")}</div></div>`;
+  };
+  const buttonRow = a => {
+    const bind = C.binds[a.id];
+    const pad = a.kind === "button"
+      ? `<select class="pos-select" data-action-pad="${a.id}" aria-label="Gamepad button for ${esc(a.label)}">
+           ${C.buttonPositions.map(p => `<option value="${p}" ${bind.pad === p ? "selected" : ""}>${esc(C.labels[p])}</option>`).join("")}</select>`
+      : `<small style="color:var(--ink-soft);width:150px;text-align:right">Keyboard only</small>`;
+    return `<div class="map-row"><div><b>${esc(a.label)}</b><small>${esc(a.hint || drives(a))}</small>${conflictText(a.id)}</div>
+      <div style="display:flex;gap:8px;align-items:center">${pad}${keyBox("a:" + a.id, bind.key, a.label)}</div></div>`;
+  };
+  const chips = (attr, entries, current) => entries.map(([k, t]) => `<button class="chip" ${attr}="${k}" aria-pressed="${k === current}">${esc(t)}</button>`).join("");
+
+  // Players
+  const detected = Object.fromEntries((C.devices || []).map(d => [d.key, d.detected_type]));
+  const padPlayers = C.players.filter(p => p.key);
+  const playerRow = p => {
+    const who = [p.keyboard ? "Keyboard" : "", p.name ? esc(p.name) : ""].filter(Boolean).join(" + ");
+    const i = padPlayers.findIndex(x => x.key === p.key);
+    const controls = p.key ? `<div style="display:flex;gap:6px;align-items:center">
+        <select class="pos-select" data-device-type="${esc(p.key)}" aria-label="What kind of controller ${esc(p.name)} is">
+          ${Object.entries(C.typeNames).map(([t, n]) => `<option value="${t}" ${p.type === t ? "selected" : ""}>${esc(n)}${detected[p.key] === t ? " (detected)" : ""}</option>`).join("")}
+        </select>
+        <button class="key-btn" style="min-width:34px" data-player-move="${esc(p.key)}" data-dir="-1" ${i <= 0 ? "disabled" : ""} aria-label="Move ${esc(p.name)} up a player">↑</button>
+        <button class="key-btn" style="min-width:34px" data-player-move="${esc(p.key)}" data-dir="1" ${i >= padPlayers.length - 1 ? "disabled" : ""} aria-label="Move ${esc(p.name)} down a player">↓</button>
+      </div>` : "";
+    return `<div class="map-row"><div><b>Player ${p.player}</b><small>${who}</small></div>${controls}</div>`;
+  };
+
+  // Controller types
+  const lt = state.layerType || "xbox", layer = C.layers[lt];
+  const faceActions = ["confirm", "back", "extra1", "extra2"];
+
+  // Exceptions
+  const con = state.mapConsole, rows = C.consoles[con] || [];
+  const overrideRow = r => {
+    const capId = `o:${con}:${r.button}`;
+    const opts = r.direction ? C.directionPositions : C.buttonPositions;
+    return `<div class="map-row"><div><b>${esc(r.button)}</b>
+        <small>${r.custom ? `Exception for ${esc(C.consoleNames[con])}. <a href="#" data-clear-override="${esc(r.button)}">Use ${esc(r.actionLabel)}</a>` : `Uses ${esc(r.actionLabel)}`}</small></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select class="pos-select" data-override-pad="${esc(r.button)}" aria-label="Gamepad input for ${esc(r.button)}">
+          ${opts.map(p => `<option value="${p}" ${r.pad === p ? "selected" : ""}>${esc(C.labels[p])}</option>`).join("")}</select>
+        ${keyBox(capId, r.key, r.button)}</div></div>`;
+  };
+
+  body.innerHTML = `
+    ${C.data.notice ? `<div class="status-line" style="margin:0 0 18px"><span class="dot" style="background:var(--led)"></span><div>
+        <b>Your controls were updated</b>${C.data.notice.exceptions
+          ? `RetroShelf now uses one set of controls for every console. ${C.data.notice.exceptions} button${C.data.notice.exceptions === 1 ? "" : "s"} you had customized ${C.data.notice.exceptions === 1 ? "was" : "were"} kept as exceptions, under Advanced.`
+          : "RetroShelf now uses one set of controls for every console. Nothing you set was lost."}
+        <div class="secondary-row"><button class="ghost" data-dismiss-notice="1">Got it</button></div></div></div>` : ""}
+
+    <section class="group" style="margin-top:0">
+      <h3>Players</h3>
+      <p class="hint">${C.detection === "sdl" ? "Controllers show up as soon as they're connected." : "Controllers show up here after you press a button on them."} If a controller is the wrong kind, pick the right one.</p>
+      ${C.players.map(playerRow).join("")}
+    </section>
+
+    <section class="group">
+      <h3>Your controls</h3>
+      <p class="hint">Set each action once. Every console uses the same keys and gamepad buttons, and each game decides what they do. Select a key box, then press the new key.</p>
+      ${dirRow("move", "Move", "D-pad, and the left stick on gamepads")}
+      ${C.actions.filter(a => a.group === "Buttons").map(buttonRow).join("")}
+      ${dirRow("camera", "Camera", "Right stick on gamepads. GameCube C-stick")}
+      ${dirRow("dpad", "D-pad", "Only for GameCube, which also has a stick")}
+    </section>
+
+    <section class="group">
+      <h3>Quick setup</h3>
+      <div class="field"><span class="field-label">Keyboard keys from</span><div class="console-tabs">${chips("data-preset", Object.entries(C.presetNames), C.data.preset)}</div>
+        ${state.pendingPreset ? `<div class="status-line" style="margin-top:4px"><span class="dot" style="background:var(--led)"></span><div>
+          <b>Keep your ${C.exceptionCount} exception${C.exceptionCount === 1 ? "" : "s"}?</b>You set ${C.exceptionCount === 1 ? "a button" : "some buttons"} differently for one console. Keep ${C.exceptionCount === 1 ? "it" : "them"}, or let ${esc(C.presetNames[state.pendingPreset])} set everything.
+          <div class="secondary-row"><button class="ghost" data-preset-keep="keep">Keep exceptions</button><button class="ghost" data-preset-keep="clear">Clear them</button></div></div></div>` : ""}</div>
+      <div class="field"><span class="field-label">Gamepad layout</span>
+        <small style="display:block;color:var(--ink-soft);font-size:13px;margin:-4px 0 8px">For controllers RetroShelf doesn't recognize: is Confirm (A) the right button, like Nintendo, or the bottom one, like Xbox?</small>
+        <div class="console-tabs">${chips("data-layout", [["nintendo", "Nintendo"], ["xbox", "Xbox"]], C.data.layout)}</div></div>
+      <div class="field switch-row">
+        <div><span class="field-label" style="margin:0">Keyboard keys move with the layout</span><small>Keeps the keyboard's button diamond in the same shape as the gamepad's.</small></div>
+        <button class="switch" role="switch" data-follow="1" aria-checked="${C.data.keyboard_follows_layout}" aria-label="Keyboard keys move with the layout"></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h3>Controller types</h3>
+      <p class="hint">How each kind of controller lines up with your controls. By default Confirm is the button printed A (Cross on PlayStation), so your controller's letters match what games show.</p>
+      <div class="console-tabs">${chips("data-layer-type", Object.keys(C.layers).map(t => [t, C.typeNames[t]]), lt)}</div>
+      <div class="field switch-row">
+        <div><span class="field-label" style="margin:0">Match the letters on this controller</span><small>${lt === "generic" ? "Unrecognized controllers use your controls' gamepad buttons." : "Off: use the gamepad buttons from Your controls instead."}</small></div>
+        <button class="switch" role="switch" data-layer-match="1" aria-checked="${!!layer.match_labels}" aria-label="Match the letters on this controller" ${lt === "generic" ? "disabled" : ""}></button>
+      </div>
+      ${layer.match_labels && lt !== "generic" ? faceActions.map(a => `<div class="map-row"><b>${esc(C.actions.find(x => x.id === a).label)}</b>
+        <select class="pos-select" data-layer-pad="${a}" aria-label="${esc(C.typeNames[lt])} button for ${esc(a)}">
+          ${C.buttonPositions.filter(Boolean).map(p => `<option value="${p}" ${layer.pads[a] === p ? "selected" : ""}>${esc(C.labels[p])}</option>`).join("")}</select></div>`).join("") : ""}
+      ${lt === "gamecube" ? `<p class="hint" style="margin-top:8px">Adapters report GameCube buttons differently. Press each one under Test a controller and adjust here if needed. With Nintendo's own adapter, GameCube games skip this and use the controller directly.</p>` : ""}
+      ${C.layerEdited[lt] ? `<div class="secondary-row"><button class="ghost" data-layer-reset="1">Reset ${esc(C.typeNames[lt])}</button></div>` : ""}
+    </section>
+
+    <section class="group">
+      <h3>Keys that never change</h3>
+      ${C.systemKeys.map(k => `<div class="map-row"><b>${esc(k.label)}</b><span class="kbd">${esc(k.key)}</span></div>`).join("")}
+    </section>
+
+    <details class="group" ${state.advancedOpen ? "open" : ""} id="advanced">
+      <summary style="cursor:pointer;font-weight:600;font-size:16px">Advanced: exceptions for one console${C.exceptionCount ? ` (${C.exceptionCount})` : ""}</summary>
+      <p class="hint" style="margin-top:8px">Only if one console needs something different. An exception changes that console's button and leaves your controls alone everywhere else.</p>
+      <div class="console-tabs">${chips("data-map-console", Object.entries(C.consoleNames), con)}</div>
+      ${rows.map(overrideRow).join("")}
+      <div class="secondary-row"><button class="ghost" data-act="reset-console">Clear ${esc(C.consoleNames[con])} exceptions</button></div>
+    </details>
+
+    <section class="group">
+      <h3>Check your setup</h3>
+      <p class="hint" id="padStatus">Press any button on your controller. Buttons light up as you press them.</p>
+      <div class="pad-test" id="padTest">
+        ${[["0","Bottom"],["1","Right"],["2","Left"],["3","Top"],["4","LB"],["5","RB"],["6","LT"],["7","RT"],["8","Select"],["9","Start"],
+           ["12","↑"],["13","↓"],["14","←"],["15","→"],["16","Home"]].map(([i, t]) => `<span data-pad="${i}">${t}</span>`).join("")}
+      </div>
+      <p class="hint" style="margin-top:14px">To see exactly what Dolphin receives, open it with RetroShelf's settings and look under Controllers. A blank box means a key name needs fixing.</p>
+      <div class="secondary-row"><button class="ghost" data-open-emulator="dolphin">Open Dolphin with these controls</button></div>
+    </section>
+
+    <div class="secondary-row" style="margin-top:24px"><button class="ghost" data-act="reset-controls">Reset all controls</button></div>`;
+  $("#advanced").addEventListener("toggle", e => { state.advancedOpen = e.target.open; });
+}
+
+async function saveControls(changes) {
+  state.controls = await api.save_controls(changes, padIds());
+  state.legends = {};               // game Controls cards reload with the new keys
+  renderSheet();
 }
 
 /* =====================================================================
    Actions
    ===================================================================== */
-function toast(msg) {
+function toast(msg, ms = 2400) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+async function startGame(g, skipCheck) {
+  if (!skipCheck && api.launch_check) {
+    const chk = await api.launch_check(g.id, padIds());
+    if (chk && chk.ask) { state.waitPad = g.id; state.waitKnown = chk.known; return renderSheet(); }
+  }
+  state.waitPad = null;
+  if (await api.launch_game(g.id, { ...gameOpts(g.id), gamepads: padIds() })) toast(`Starting ${g.title}`);
+  else {
+    const problem = await api.launch_problem?.(g.id);
+    const emu = (await api.emulator_for?.(g.id)) || "the emulator for this game";
+    toast(problem || `Couldn't start ${emu}. Install it in Applications, then try again.`, 7000);
+  }
+  if (state.sheet === "game") renderSheet();
 }
 
 async function act(name) {
   const g = state.games.find(x => x.id === state.openGameId);
-  if (name === "download") toast(await api.start_download(g.id) ? `Downloading ${g.title}` : "Downloads need the game server, which isn't connected");
+  if (name === "download") toast(await api.start_download(g.id) ? `Downloading ${g.title}` : "Couldn't start the download. Check that the game server is connected.");
+  if (name === "start-hosting") {
+    const r = await api.start_hosting($("#hostFolder").value, $("#hostName").value);
+    if (!r.ok) return toast(r.error || "Couldn't start hosting", 6000);
+    state.settings = await api.get_settings(); state.members = [];
+    renderSheet(); refresh._sig = null; await refresh(true);
+    return toast("Hosting. Share it with someone by their username.", 6000);
+  }
+  if (name === "share") {
+    const who = $("#shareName").value.trim();
+    if (!who) return toast("Type their username");
+    const r = await api.share_library(who);
+    if (!r.ok) return toast(r.error || "Couldn't share it", 6000);
+    state.members = (await api.get_members()).members || []; renderLibraryBox();
+    return toast(`Invited ${r.username}. They'll see it in their RetroShelf.`, 6000);
+  }
+  if (name === "stop-hosting") {
+    if (!confirm("Stop hosting? People you shared it with lose access. Your game files stay where they are.")) return;
+    const r = await api.stop_hosting();
+    if (!r.ok) return toast(r.error, 6000);
+    state.settings = await api.get_settings(); renderSheet(); refresh._sig = null; return refresh(true);
+  }
+  if (name === "use-here") { closeSheet(); return setTarget(null); }
+  if (name === "pick-computer") { closeSheet(); return setTarget(null, state.libs.current); }
+  if (name === "sign-out") { await api.logout(); location.href = "/"; return; }
+  if (name === "pw-open" || name === "pw-cancel") { state.pwOpen = name === "pw-open"; renderSheet(); $("#pwOld")?.focus(); return; }
+  if (name === "pw-save") {
+    const r = await api.change_my_password($("#pwOld").value, $("#pwNew").value);
+    if (!r.ok) return toast(r.error || "Couldn't change it", 6000);
+    state.pwOpen = false; renderSheet(); return toast("Password changed");
+  }
+  if (name === "toggle-remote") {
+    const r = await api.set_remote(!state.settings.remoteEnabled);
+    state.settings = await api.get_settings(); renderSheet();
+    if (r.ok && state.settings.remoteEnabled) toast("Remote control is on", 4000);
+    return;
+  }
+  if (name === "copy-log") {
+    const t = $("#logText"); t.value = await api.recent_log(); t.hidden = false;
+    return copyText(t.value, t);
+  }
+  if (name === "close-game" || name === "force-close") {
+    const r = await api.close_game(name === "force-close");
+    state.closeFailed = !r.ok;
+    if (!r.ok) toast(r.error, 8000); else toast("Game closed");
+    state.nowPlaying = r.ok ? null : state.nowPlaying; renderNowPlaying(); return;
+  }
+  if (name === "install-tools") {
+    const r = await api.install_tools(g.needs || []);
+    toast(r && r.ok ? `Installing ${toolList(g.needs || [])}` : (r && r.error) || "Couldn't start the install", 6000);
+  }
+  if (name === "install-missing") {
+    const r = await api.install_tools(null);
+    if (!(r && r.ok)) toast((r && r.error) || "Couldn't start the install", 6000);
+    state.toolInfo = await api.get_tools();
+  }
   if (name === "cancel")   { await api.cancel_download(g.id); toast("Download canceled"); }
-  if (name === "play")     toast(await api.launch_game(g.id, gameOpts(g.id)) ? `Starting ${g.title}` : "Couldn't start Dolphin. Install it in Applications, then try again.");
-  if (name === "remove")   toast(await api.remove_game(g.id) ? `Removed ${g.title} from this PC` : "The local preview doesn't remove files");
-  if (name === "retry")    { state.settings = await api.get_settings(); }
+  if (name === "open-controls") { state.capture = null; openSheet("controls"); return; }
+  if (name === "reset-controls") { await saveControls({ reset: "all" }); toast("Controls reset to the defaults"); return; }
+  if (name === "reset-console") { await saveControls({ reset_console: state.mapConsole }); toast(`${state.controls.consoleNames[state.mapConsole]} exceptions cleared`); return; }
+  if (name === "play") return startGame(g, false);
+  if (name === "play-keyboard") return startGame(g, true);
+  if (name === "remove")   toast(await api.remove_game(g.id) ? `Removed ${g.title}` : "Games in a library you share can't be removed here");
+  if (name === "retry")    { await api.get_library(true); state.settings = await api.get_settings(); if (state.sheet === "settings") renderSheet(); }
   await refresh();
 }
 
@@ -743,12 +1508,46 @@ async function setSetting(key, val) {
   renderSheet();
 }
 
-async function refresh() {
-  const [games, downloads] = await Promise.all([api.get_library(), api.get_downloads()]);
+/* One refresh at a time. The every-second poll skips a turn while one is still running
+   (a slow computer would otherwise pile requests up); a forced refresh waits its turn. */
+async function refresh(force) {
+  if (state.choosing) return;
+  while (refresh.running) {
+    if (force !== true) return;
+    await refresh.running.catch(() => {});
+  }
+  refresh.running = refreshOnce(force);
+  try { await refresh.running; } finally { refresh.running = null; }
+}
+async function refreshOnce(force) {
+  if (state.choosing) return;
+  const [libs, games, downloads, jobs, playing] = await Promise.all([api.list_libraries(force === true),
+    api.get_library(force === true), api.get_downloads(), api.get_tool_jobs?.() ?? {}, api.now_playing?.() ?? null]);
+  if (libs && Array.isArray(libs.servers) && JSON.stringify(libs) !== JSON.stringify(state.libs)) { state.libs = libs; renderLibraries(); }
+  if (libs && Array.isArray(libs.servers) && (!isRemote() || isBrowsing())) {
+    const wasHome = state.homeLocal;
+    state.homeLocal = !libs.servers.length;
+    const acct = { invites: libs.invites || [], servers: [] };
+    if (state.homeLocal !== wasHome || (state.homeLocal && JSON.stringify(acct) !== JSON.stringify(state.account))) {
+      state.account = acct; renderGate();
+    }
+    if (state.homeLocal) return;
+  }
+  if (!Array.isArray(games)) return;                               // signed out, or the console said no
+  const np = playing && !playing.error ? playing : null;
+  if (JSON.stringify(np) !== JSON.stringify(state.nowPlaying)) { state.nowPlaying = np; renderNowPlaying(); }
+  const toolJobs = jobs && !jobs.error ? jobs : {};
   const finished = Object.keys(state.downloads).filter(id => !downloads[id] && games.find(g => g.id == id)?.installed);
   finished.forEach(id => toast(`${games.find(g => g.id == id).title} is ready to play`));
-  const sig = JSON.stringify([games.map(g => g.installed), downloads]);
-  state.games = games; state.downloads = downloads;
+  Object.entries(toolJobs).filter(([k, j]) => j.state === "done" && state.toolJobs[k] && state.toolJobs[k].state !== "done")
+    .forEach(([, j]) => toast(`${j.name} is installed`));
+  const toolsChanged = JSON.stringify(toolJobs) !== JSON.stringify(state.toolJobs);
+  const sig = JSON.stringify([state.libs.current, games.map(g => [g.id, g.installed, g.needs]), downloads, toolJobs]);
+  state.games = games; state.downloads = downloads; state.toolJobs = toolJobs;
+  if (toolsChanged && state.sheet === "settings" && !isBrowsing()) {
+    state.toolInfo = await api.get_tools();
+    const box = $("#toolsBox"); if (box && !box.contains(document.activeElement)) box.innerHTML = toolsHtml();
+  }
   if (sig === refresh._sig) return;          // nothing changed, don't touch the page
   refresh._sig = sig;
   const focusedId = document.activeElement?.dataset?.id;
@@ -770,17 +1569,132 @@ filtersEl.addEventListener("click", e => {
 });
 shelfEl.addEventListener("click", e => { const b = e.target.closest(".game"); if (b) openSheet("game", +b.dataset.id); });
 $("#search").addEventListener("input", e => { state.query = e.target.value; renderShelf(); });
+$("#invites").addEventListener("click", async e => {
+  const b = e.target.closest("[data-invite]"); if (!b) return;
+  const r = await api.answer_my_invite(b.dataset.invite, !!b.dataset.accept);
+  if (!r.ok) return toast(r.error, 6000);
+  toast(b.dataset.accept ? "Added to your libraries" : "Invite declined");
+  if (state.choosing) { state.account = r; return renderGate(); }
+  refresh._sig = null; await refresh(true); renderLibraries();
+});
+$("#devPick").addEventListener("change", e => setTarget(e.target.value, state.libs.current));
+$("#gate").addEventListener("click", async e => {
+  const inv = e.target.closest("[data-invite]");
+  if (inv) {
+    const r = await api.answer_my_invite(inv.dataset.invite, !!inv.dataset.accept);
+    if (!r.ok) return toast(r.error, 6000);
+    toast(inv.dataset.accept ? "Added to your libraries" : "Invite declined");
+    state.account = r;
+    if (state.homeLocal && inv.dataset.accept) { state.homeLocal = false; renderGate(); refresh._sig = null; return refresh(true); }
+    return renderGate();
+  }
+  const d = e.target.closest("[data-device]"); if (d) return setTarget(d.dataset.device);
+  const h = e.target.closest("[data-home]");
+  if (h && h.dataset.home === "host") {
+    const r = await api.start_hosting($("#homeFolder").value, $("#homeName").value);
+    if (!r.ok) return toast(r.error || "Couldn't start hosting", 6000);
+    state.settings = await api.get_settings(); state.homeLocal = false; renderGate();
+    refresh._sig = null; await refresh(true);
+    return toast("Hosting. Share it from Settings by typing someone's username.", 6000);
+  }
+  const g = e.target.closest("[data-gate-act]"); if (!g) return;
+  if (g.dataset.gateAct === "look") { state.devices = undefined; renderGate(); await loadDevices(); return renderGate(); }
+  if (g.dataset.gateAct === "signout") { await api.logout(); location.href = "/"; }
+});
+$("#libPick").addEventListener("change", async e => {
+  state.libs = await api.choose_library(e.target.value); renderLibraries();
+  state.settings = await api.get_settings(); refresh._sig = null; refresh(true);
+});
+$("#nowPlaying").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) act(b.dataset.act); });
 $("#openDownloads").addEventListener("click", () => openSheet("downloads"));
 $("#openSettings").addEventListener("click", () => openSheet("settings"));
 $("#closeSheet").addEventListener("click", closeSheet);
 scrimEl.addEventListener("click", closeSheet);
 $("#sheetBody").addEventListener("click", e => {
+  const po = e.target.closest("[data-play-on]"); if (po) return playOn(po.dataset.playOn);
   const a = e.target.closest("[data-act]"); if (a) return act(a.dataset.act);
+  const ctl = e.target.closest("[data-control]"); if (ctl) return saveControls({ [ctl.dataset.control]: ctl.dataset.val });
+  const cap = e.target.closest("[data-capture]");
+  if (cap) { state.capture = state.capture === cap.dataset.capture ? null : cap.dataset.capture; return renderSheet(); }
+  const mc = e.target.closest("[data-map-console]"); if (mc) { state.mapConsole = mc.dataset.mapConsole; state.capture = null; return renderSheet(); }
+  const pr = e.target.closest("[data-preset]");
+  if (pr) {
+    if (state.controls.exceptionCount) { state.pendingPreset = pr.dataset.preset; return renderSheet(); }
+    toast(`Keyboard keys set from ${state.controls.presetNames[pr.dataset.preset]}`);
+    return saveControls({ apply_preset: pr.dataset.preset });
+  }
+  const ly = e.target.closest("[data-layout]");
+  if (ly) { toast(`Confirm is now the ${ly.dataset.layout === "xbox" ? "bottom" : "right"} gamepad button`); return saveControls({ apply_layout: ly.dataset.layout }); }
+  const co = e.target.closest("[data-clear-override]");
+  if (co) { e.preventDefault(); return saveControls({ clear_override: { console: state.mapConsole, button: co.dataset.clearOverride } }); }
+  const dn = e.target.closest("[data-dismiss-notice]"); if (dn) return saveControls({ dismiss_notice: true });
+  const pm = e.target.closest("[data-player-move]");
+  if (pm) {
+    const order = state.controls.players.filter(p => p.key).map(p => p.key);
+    const i = order.indexOf(pm.dataset.playerMove), j = i + Number(pm.dataset.dir);
+    if (i < 0 || j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    return saveControls({ player_order: order });
+  }
+  const pk = e.target.closest("[data-preset-keep]");
+  if (pk) {
+    const preset = state.pendingPreset; state.pendingPreset = null;
+    toast(`Keyboard keys set from ${state.controls.presetNames[preset]}`);
+    return saveControls({ apply_preset: preset, keep_exceptions: pk.dataset.presetKeep === "keep" });
+  }
+  const lty = e.target.closest("[data-layer-type]"); if (lty) { state.layerType = lty.dataset.layerType; return renderSheet(); }
+  const lm = e.target.closest("[data-layer-match]");
+  if (lm) return saveControls({ device_layer: { type: state.layerType || "xbox", match_labels: lm.getAttribute("aria-checked") !== "true" } });
+  const lr = e.target.closest("[data-layer-reset]"); if (lr) return saveControls({ reset_device_layer: state.layerType || "xbox" });
+  const fl = e.target.closest("[data-follow]");
+  if (fl) return saveControls({ keyboard_follows_layout: fl.getAttribute("aria-checked") !== "true" });
+  const oe = e.target.closest("[data-open-emulator]");
+  if (oe) { api.open_emulator_settings(oe.dataset.openEmulator, padIds()).then(n => toast(n ? `Opened ${n}. Look under Controllers.` : "Dolphin isn't installed yet.")); return; }
   const o = e.target.closest("[data-opt]");
   if (o) return setGameOpt(o.dataset.opt, o.dataset.val ?? (o.getAttribute("aria-checked") !== "true"));
-  const s = e.target.closest("[data-setting]"); if (s) return setSetting(s.dataset.setting, s.dataset.val);
+  const st = e.target.closest("[data-setting]"); if (st) return setSetting(st.dataset.setting, st.dataset.val ?? (st.getAttribute("aria-checked") !== "true"));
+  const us = e.target.closest("[data-unshare]");
+  if (us) return api.unshare_library(us.dataset.unshare).then(async () => {
+    state.members = (await api.get_members()).members || []; renderLibraryBox();
+  });
+  const rg = e.target.closest("[data-retry-game]"); if (rg) return api.start_download(+rg.dataset.retryGame).then(refresh);
+  const cg = e.target.closest("[data-clear-game]"); if (cg) return api.cancel_download(+cg.dataset.clearGame).then(refresh);
+  const rt = e.target.closest("[data-retry-tool]"); if (rt) return api.install_tools([rt.dataset.retryTool]).then(refresh);
+  const ct = e.target.closest("[data-clear-tool]"); if (ct) return api.dismiss_tool(ct.dataset.clearTool).then(refresh);
 });
-$("#sheetBody").addEventListener("change", e => { if (e.target.id === "installFolder") setSetting("installFolder", e.target.value); });
+$("#sheetBody").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "shareName") { e.preventDefault(); act("share"); }
+  if (e.key === "Enter" && e.target.id === "pwNew") { e.preventDefault(); act("pw-save"); }
+});
+$("#sheetBody").addEventListener("change", e => {
+  if (e.target.id === "installFolder") setSetting("installFolder", e.target.value);
+  const ap = e.target.closest("[data-action-pad]");
+  if (ap) saveControls({ action: { id: ap.dataset.actionPad, pad: ap.value } });
+  const dt = e.target.closest("[data-device-type]");
+  if (dt) {
+    const dev = (state.controls.devices || []).find(d => d.key === dt.dataset.deviceType);
+    saveControls({ device_type: { key: dt.dataset.deviceType, type: dev && dev.detected_type === dt.value ? null : dt.value } });
+  }
+  const lp = e.target.closest("[data-layer-pad]");
+  if (lp) saveControls({ device_layer: { type: state.layerType || "xbox", action: lp.dataset.layerPad, pad: lp.value } });
+  const op = e.target.closest("[data-override-pad]");
+  if (op) saveControls({ override: { console: state.mapConsole, button: op.dataset.overridePad, pad: op.value } });
+});
+
+// Key capture for the Controls page: runs before the app's own shortcuts.
+window.addEventListener("keydown", e => {
+  if (!state.capture) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.key === "Escape") { state.capture = null; return renderSheet(); }
+  const key = neutralKey(e);
+  if (!key) { toast("That key can't be used. Try a letter, number, arrow, Enter, Space, Shift, Tab or Backspace."); return; }
+  const target = state.capture; state.capture = null;
+  if (target.startsWith("a:")) saveControls({ action: { id: target.slice(2), key } });
+  else {
+    const [, con, ...rest] = target.split(":");
+    saveControls({ override: { console: con, button: rest.join(":"), key } });
+  }
+}, true);
 
 /* ---------- Keyboard and controller navigation (for the couch) ---------- */
 function moveFocus(dx, dy) {
@@ -796,6 +1710,7 @@ document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") { if (e.key === "Escape" || e.key === "ArrowDown") { e.target.blur(); moveFocus(0, 0); } return; }
   const map = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   if (map[e.key] && !state.sheet) { e.preventDefault(); moveFocus(...map[e.key]); }
+  if (e.key === "Escape" && state.sheet === "controls") return openSheet("settings");
   if (e.key === "Escape" && state.sheet) closeSheet();
 });
 
@@ -805,6 +1720,11 @@ function pollPads(t) {
   const gp = [...(navigator.getGamepads?.() || [])].find(Boolean);
   if (gp) {
     $("#hintBar").classList.add("show");
+    if (state.waitPad) {
+      const g = state.games.find(x => x.id === state.waitPad);
+      state.waitPad = null;
+      if (g) { toast(`Controller found. Starting ${g.title}`); startGame(g, true); }
+    }
     const down = i => gp.buttons[i]?.pressed, edge = i => down(i) && !pad.prev[i];
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
     const dx = down(14) || ax < -.6 ? -1 : down(15) || ax > .6 ? 1 : 0;
@@ -813,18 +1733,52 @@ function pollPads(t) {
     if (edge(0)) document.activeElement?.click();
     if (edge(1)) state.sheet ? closeSheet() : null;
     if (edge(3)) $("#search").focus();
+    if (state.sheet === "controls") {
+      document.querySelectorAll("#padTest [data-pad]").forEach(el => el.classList.toggle("on", !!gp.buttons[+el.dataset.pad]?.pressed));
+      const st = $("#padStatus"); if (st) st.textContent = `Connected: ${gp.id.replace(/\s*\(.*\)$/, "")}`;
+    }
     pad.prev = Object.fromEntries(gp.buttons.map((b, i) => [i, b.pressed]));
   }
   requestAnimationFrame(pollPads);
+
+// Controllers coming and going: refresh what the Controls page and game cards show.
+for (const ev of ["gamepadconnected", "gamepaddisconnected"]) {
+  window.addEventListener(ev, async () => {
+    state.legends = {};
+    if (!state.controls) return;
+    state.controls = await api.get_controls(padIds());
+    if (state.sheet === "controls") renderSheet();
+  });
+}
 }
 requestAnimationFrame(pollPads);
 
 /* ---------- Start ---------- */
 (async () => {
-  if (await detectLocalServer()) api = httpApi;
+  if (await detectLocalServer()) {
+    api = httpApi;
+    await loadSession();
+    if (!state.session.signedIn) { location.href = "/"; return; }
+    await loadDevices();
+  }
+  renderGate();
+  const watch = setInterval(async () => {
+    if (!state.choosing || state.sheet || document.activeElement?.tagName === "INPUT") return;   // don't redraw under someone typing
+    const before = JSON.stringify([state.devices, state.account]);
+    await loadDevices();
+    if (JSON.stringify([state.devices, state.account]) !== before) renderGate();
+  }, 10000);
+  while (state.choosing) await new Promise(r => setTimeout(r, 300));
+  clearInterval(watch);
   state.settings = await api.get_settings();
+  if (!isRemote()) state.controls = await api.get_controls(padIds());
   await refresh();
   setInterval(refresh, 1000);
+  setInterval(async () => {
+    if (api !== httpApi || state.choosing) return;
+    await loadDevices(); renderDevicePicker();
+    if (isBrowsing() && state.sheet === "game") renderSheet();     // computers to play on came or went
+  }, 15000);
 })();
 </script>
 </body>

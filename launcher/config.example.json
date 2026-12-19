@@ -1,12 +1,19 @@
 {
-  "server_url": "https://gamebox.your-tailnet.ts.net",
-  "romm_user": "guest",
-  "romm_password": "",
+  "device_name": "Living room PC",
+  "role": null,
+  "host": {"folder": "", "name": ""},
+  "member": null,
+  "remote_enabled": false,
+  "port": 4000,
   "install_folder": "~/RetroShelf/Games",
   "emulators": {
-    "dolphin": "~/RetroShelf/Emulators/Dolphin/Dolphin.exe"
+    "dolphin": "",
+    "retroarch": "",
+    "retroarch_cores": "",
+    "mesen": ""
   },
   "sensor_bar": "Above TV",
   "hardware_tier": "Balanced",
-  "per_game": {}
+  "per_game": {},
+  "auto_install_tools": true
 }

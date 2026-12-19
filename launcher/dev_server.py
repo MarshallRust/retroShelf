@@ -1,155 +1,87 @@
-"""Local preview: the launcher UI backed by the games in ../library/roms.
+"""RetroShelf in a browser, with no window. Same app as app.py.
 
-    python3 dev_server.py          then open http://localhost:4000
+    python3 dev_server.py            then open http://localhost:4000
+    python3 dev_server.py --hub      also run the account service on this computer
+                                     (once is enough; it's remembered)
+    python3 dev_server.py --setup    set up a computer with no screen from the terminal:
+                                     account service, your account, and the folder to host
+    python3 dev_server.py --lan      open it to your home network now
+    python3 dev_server.py --debug    log every request, including polling
+    python3 dev_server.py --open     open it in the browser once it's running (the start files use this)
 
-No RomM, no Tailscale, no extra packages. It reads each disc's header for
-its game ID, points covers at GameTDB, and treats every game as already on
-this computer, so Play starts Dolphin if it's installed.
-Stop it with Ctrl+C.
+This is also how the library laptop runs RetroShelf. Stop it with Ctrl+C.
 """
-import json
-import platform
-import re
-import shutil
-import subprocess
-import zlib
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+import getpass
+import sys
 
-from metadata import cover_url, read_header
-
-HERE = Path(__file__).parent
-LIBRARY = HERE.parent / "library" / "roms"
-PORT = 4000
-
-# RomM folder names -> console keys the UI uses
-FOLDER_TO_UI = {"wii": "wii", "ngc": "gc", "wiiu": "wiiu", "ps2": "ps2", "psx": "ps1", "psp": "psp"}
-GAME_EXTS = {".iso", ".rvz", ".wbfs", ".gcm", ".wua", ".chd", ".cso"}
+import core
+import logs
+import store
+import web
+from server import lan_addresses
 
 
-def pretty_title(filename: str) -> str:
-    """'Legend of Zelda, The - Twilight Princess (USA) (Rev 2).nkit 2.iso'
-       -> 'The Legend of Zelda: Twilight Princess'"""
-    name = re.sub(r"\.nkit.*$|\.[a-z0-9]+$", "", filename, flags=re.I)
-    name = re.sub(r"\s*\([^)]*\)", "", name).strip()
-    main, _, sub = name.partition(" - ")
-    m = re.match(r"^(.*), (The|A|An)$", main)
-    if m:
-        main = f"{m.group(2)} {m.group(1)}"
-    return f"{main}: {sub}" if sub else main
+def setup(api):
+    """Terminal setup for a computer without a screen (the library laptop)."""
+    print("\nRetroShelf setup\n")
+    if not api.hub:
+        here = input("Run the account service on this computer? Everyone signs in through it. [Y/n] ").strip().lower()
+        if here in ("", "y", "yes"):
+            api.start_accounts_here(ip="127.0.0.1", remote=False)
+        else:
+            api.cfg["hub_address"] = input("Address of the computer that runs accounts (like 192.168.1.20:4000): ").strip()
+            api._start()
+    if not api.me:
+        new = input("Create a new account? (n = sign in to one you have) [Y/n] ").strip().lower() in ("", "y", "yes")
+        user = input("Username: ").strip()
+        pw = getpass.getpass("Password: ")
+        if new and getpass.getpass("Password again: ") != pw:
+            sys.exit("The passwords didn't match.")
+        r = (api.signup if new else api.login)(user, pw, ip="127.0.0.1", remote=False)
+        if not r.get("ok"):
+            sys.exit(r.get("error"))
+        print(f"Signed in as {r['username']}.")
+    if not api.cfg.get("hosting"):
+        folder = input(f"Folder of games to host [{api.cfg.get('suggested_folder', '')}]: ").strip() or api.cfg.get("suggested_folder", "")
+        if folder:
+            name = input(f"Library name [{api.me['username']}'s library]: ").strip()
+            r = api.start_hosting(folder, name or None)
+            print("Hosting." if r.get("ok") else r.get("error"))
+    api.save_config()
+    print("Done. Share it from Settings, or keep going in a browser.\n")
 
 
-def find_dolphin():
-    candidates = {
-        "Darwin": ["/Applications/Dolphin.app/Contents/MacOS/Dolphin"],
-        "Windows": [r"C:\Program Files\Dolphin\Dolphin.exe"],
-    }.get(platform.system(), [])
-    found = [c for c in candidates if Path(c).exists()]
-    return found[0] if found else shutil.which("dolphin-emu")
-
-
-class LocalApi:
-    def __init__(self):
-        self.settings = {
-            "server": "this computer (local preview)",
-            "serverOnline": True,
-            "hardwareTier": "Balanced",
-            "installFolder": str(LIBRARY),
-            "sensorBar": "Above TV",
-            "controllers": {"dolphinbar": 0, "bluetoothWiimotes": 0, "gamepads": 0, "dolphinbarWrongMode": False},
-            "perGame": {},
-        }
-        self.paths = {}
-
-    def get_library(self):
-        games = []
-        for folder in sorted(p for p in LIBRARY.iterdir() if p.is_dir()):
-            console = FOLDER_TO_UI.get(folder.name)
-            if not console:
-                continue
-            for f in sorted(folder.iterdir()):
-                if f.suffix.lower() not in GAME_EXTS or f.name.startswith("."):
-                    continue
-                game_id = zlib.crc32(f.name.encode()) % 1_000_000   # stable number per file
-                self.paths[game_id] = f
-                meta = read_header(f) if console in ("wii", "gc") else None
-                games.append({
-                    "id": game_id,
-                    "title": pretty_title(f.name),
-                    "console": console,
-                    "sizeGB": f.stat().st_size / 1e9,
-                    "players": None,
-                    "controller": (f"Game ID {meta['id']}" if meta else "Gamepad"),
-                    "installed": True,
-                    "coverUrl": cover_url(meta) if meta else None,
-                })
-        return games
-
-    def get_settings(self):
-        return self.settings
-
-    def save_settings(self, changes):
-        self.settings.update(changes)
-        return True
-
-    def get_downloads(self):
-        return {}
-
-    def start_download(self, game_id):
-        return False
-
-    def cancel_download(self, game_id):
-        return True
-
-    def remove_game(self, game_id):
-        return False   # the preview never deletes your files
-
-    def launch_game(self, game_id, opts):
-        dolphin = find_dolphin()
-        path = self.paths.get(int(game_id))
-        if not dolphin or not path:
-            return False
-        subprocess.Popen([dolphin, "-b", "-e", str(path)])
-        return True
-
-
-API = LocalApi()
-
-
-class Handler(SimpleHTTPRequestHandler):
-    def __init__(self, *a, **kw):
-        super().__init__(*a, directory=str(HERE / "ui"), **kw)
-
-    def do_GET(self):
-        if self.path == "/api/ping":
-            return self._json({"ok": True})
-        return super().do_GET()
-
-    def do_POST(self):
-        name = self.path.removeprefix("/api/")
-        method = getattr(API, name, None)
-        if not self.path.startswith("/api/") or name.startswith("_") or not callable(method):
-            return self._json({"error": "unknown method"}, 404)
-        length = int(self.headers.get("content-length", 0))
-        args = json.loads(self.rfile.read(length) or b"{}").get("args", [])
-        try:
-            self._json(method(*args))
-        except Exception as e:
-            self._json({"error": str(e)}, 500)
-
-    def _json(self, data, status=200):
-        body = json.dumps(data).encode()
-        self.send_response(status)
-        self.send_header("content-type", "application/json")
-        self.send_header("content-length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, fmt, *args):
-        if "/api/get_downloads" not in (args[0] if args else ""):
-            super().log_message(fmt, *args)
+def main():
+    debug = "--debug" in sys.argv
+    logs.setup(debug)
+    log = logs.get("app")
+    try:
+        api = core.Api(hub_here="--hub" in sys.argv)
+    except store.Unreadable as e:
+        sys.exit(str(e))
+    if "--setup" in sys.argv:
+        setup(api)
+    port = api.cfg["port"]
+    server = web.WebServer(api, port=port, debug=debug, force_network="--lan" in sys.argv)
+    server.start()
+    print(f"\nRetroShelf: http://localhost:{port}")
+    if "--lan" in sys.argv or api.wants_network():
+        for ip in lan_addresses():
+            print(f"On your network:  http://{ip}:{port}")
+    if api.cfg["hub_here"]:
+        print("Accounts are run on this computer.")
+    print(f"Log file: {logs.LOG_FILE}\n")
+    if "--open" in sys.argv:
+        import webbrowser
+        webbrowser.open(f"http://localhost:{port}")
+    try:
+        server.wait()
+    except KeyboardInterrupt:
+        log.info("Stopping")
+        if api.now_playing():
+            log.info("A game is still playing; leaving it running")
+        server.stop()
 
 
 if __name__ == "__main__":
-    print(f"RetroShelf preview: http://localhost:{PORT}   (library: {LIBRARY})")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    main()

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · RetroShelf</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='4' width='14' height='9' rx='2' fill='%231d2433'/%3E%3Ccircle cx='4' cy='8.5' r='1.3' fill='%232f8cf0'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --plastic: #eceef2; --plastic-2: #e1e4ea; --panel: #f8f9fb; --ink: #1d2433; --ink-soft: #5b6476;
+    --line: #cfd4dd; --led: #2f8cf0; --led-glow: rgba(47,140,240,.35); --warn: #c7771b; --ok: #2e9e6a;
+    --font: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font-family: var(--font); background: var(--plastic); color: var(--ink); font-size: 16px; line-height: 1.45;
+         display: grid; place-items: start center; padding: 9vh 16px 40px; }
+  .card { width: min(420px, 100%); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px; letter-spacing: -.01em; margin-bottom: 26px; }
+  .leds { display: flex; gap: 4px; }
+  .leds i { width: 7px; height: 7px; border-radius: 2px; background: var(--line); display: block; }
+  .leds i.on { background: var(--led); box-shadow: 0 0 6px var(--led-glow); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 26px 24px; }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -.01em; }
+  .sub { color: var(--ink-soft); font-size: 15px; margin: 0 0 20px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+  input[type=text], input[type=password] { width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px;
+    background: #fff; font: inherit; font-size: 16px; color: var(--ink); }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--led-glow); outline-offset: 2px; border-color: var(--led); }
+  .primary { width: 100%; margin-top: 22px; height: 52px; border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--led); color: #fff; font: inherit; font-size: 17px; font-weight: 700; }
+  .primary[disabled] { opacity: .6; cursor: progress; }
+  .seg { display: flex; background: var(--plastic-2); border-radius: 999px; padding: 4px; margin-bottom: 18px; }
+  .seg button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 8px 6px; cursor: pointer;
+    font: inherit; font-size: 14px; color: var(--ink-soft); }
+  .seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(29,36,51,.18); }
+  .err { color: #a3540c; background: color-mix(in srgb, var(--warn) 14%, var(--panel)); border-radius: 12px; padding: 10px 14px;
+    font-size: 14px; margin-top: 16px; }
+  .note { color: var(--ink-soft); font-size: 14px; margin-top: 18px; }
+  .note a { color: var(--led, #2f8cf0); }
+  .link { border: 0; background: none; color: var(--ink); text-decoration: underline; cursor: pointer; font: inherit; font-size: 14px; padding: 0; }
+  .libs { display: grid; gap: 8px; }
+  .lib { margin: 0; font-weight: 400; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+    background: #fff; cursor: pointer; font-size: 15px; }
+  .lib small { color: var(--ink-soft); display: block; font-size: 13px; }
+  .users { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .users button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 14px; }
+  .hint { color: var(--ink-soft); font-size: 13px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand"><div class="leds" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>RetroShelf</div>
+  <div class="panel" id="panel"><p class="sub">Loading…</p></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const call = async (name, ...args) => {
+  const r = await fetch(`/api/${name}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ args }) });
+  return r.json().catch(() => ({ ok: false, error: "The computer didn't answer properly." }));
+};
+let A = null, mode = "signin", hubs = null, picked = "";
+
+function field(id, label, type = "text", extra = "") {
+  return `<label for="${id}">${label}</label><input type="${type}" id="${id}" ${extra}>`;
+}
+const userField = (label = "Username") => field("u", label, "text", 'autocomplete="username" autocapitalize="none" spellcheck="false" required');
+const pwField = (label = "Password", auto = "current-password") => field("p", label, "password", `autocomplete="${auto}" required`);
+const pw2Field = () => field("p2", "Type the password again", "password", 'autocomplete="new-password" required');
+
+function hubPicker() {
+  if (A.hubReady || A.remote) return "";
+  if (hubs === null) return `<label>Accounts</label><p class="hint">Looking on this network…</p>`;
+  const list = hubs.map((h, i) => `<label class="lib"><input type="radio" name="hub" value="${esc(h.address)}" ${(picked ? picked === h.address : i === 0) ? "checked" : ""}>
+      <span>Accounts on ${esc(h.name)}<small>${esc(h.address)}</small></span></label>`).join("");
+  const other = !hubs.length || picked === "other";
+  return `<label>Where accounts live</label><div class="libs" role="radiogroup">${list}
+      <label class="lib"><input type="radio" name="hub" value="other" ${other ? "checked" : ""}>
+      <span>Another address<small>The address of the computer that runs RetroShelf accounts</small></span></label></div>
+      <input type="text" id="addr" placeholder="192.168.1.20:4000" style="margin-top:8px" ${other ? "" : "hidden"}>`;
+}
+function chosenHub() {
+  const r = document.querySelector("input[name=hub]:checked");
+  if (!r) return null;
+  return r.value === "other" ? $("#addr").value.trim() : r.value;
+}
+
+/* A browser on another device can also get RetroShelf itself, to play on that computer. */
+function downloadNote() {
+  const ua = navigator.userAgent;
+  if (!A.remote || /iPhone|iPad|Android/i.test(ua)) return "";
+  const mac = /Macintosh|Mac OS X/.test(ua);
+  return `<p class="note">To play games on this computer, <a href="/download/RetroShelf.zip?os=${mac ? "mac" : "windows"}">download RetroShelf for ${mac ? "Mac" : "Windows"}</a>. Unzip it and open Start RetroShelf.</p>`;
+}
+
+function render(error = "") {
+  const p = $("#panel");
+  const err = error ? `<div class="err" role="alert">${esc(error)}</div>` : "";
+  if (A.remote && !A.hubReady) {
+    p.innerHTML = `<h1>Not set up yet</h1><p class="sub">RetroShelf on this computer isn't connected to accounts yet. Set it up on the computer itself first.</p>`;
+    return;
+  }
+  const seg = `<div class="seg" role="group" aria-label="What do you want to do?">${[["signin", "Sign in"], ["signup", "Create account"]].map(([m, t]) =>
+      `<button type="button" data-mode="${m}" aria-pressed="${mode === m}">${t}</button>`).join("")}</div>`;
+  const noHub = !A.hubReady && hubs && !hubs.length;
+  const startHere = !A.hubReady && !A.remote ? `<p class="note">${noHub ? "No RetroShelf accounts found on this network. " : ""}Is this the computer that stays on, like your library laptop?
+      <button type="button" class="link" id="startHub">Run accounts on this computer</button></p>` : "";
+  if (mode === "signin") {
+    const known = (A.knownUsers || []).length ? `<div class="users">${A.knownUsers.map(u => `<button type="button" data-user="${esc(u)}">${esc(u)}</button>`).join("")}</div>` : "";
+    p.innerHTML = `${seg}<h1>Sign in</h1><p class="sub">One RetroShelf account works on every computer and every library shared with you.</p>
+      <form id="f">${hubPicker()}${userField()}${known}${pwField()}${err}<button class="primary">Sign in</button></form>${startHere}${downloadNote()}`;
+  } else {
+    p.innerHTML = `${seg}<h1>Create your account</h1><p class="sub">Pick a username people can share libraries with.</p>
+      <form id="f">${hubPicker()}${userField()}<p class="hint">3 to 24 letters or numbers. Others will see it.</p>
+      ${pwField("Password", "new-password")}<p class="hint">At least 8 characters.</p>${pw2Field()}${err}
+      <button class="primary">Create account</button></form>${startHere}${downloadNote()}`;
+  }
+  bind();
+}
+
+function bind() {
+  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const u = $("#u")?.value; mode = b.dataset.mode; render(); if (u) $("#u").value = u; });
+  document.querySelectorAll("[data-user]").forEach(b => b.onclick = () => { $("#u").value = b.dataset.user; $("#p").focus(); });
+  document.querySelectorAll("input[name=hub]").forEach(r => r.onchange = () => {
+    picked = r.value; $("#addr").hidden = r.value !== "other"; if (r.value === "other") $("#addr").focus();
+  });
+  const sh = $("#startHub");
+  if (sh) sh.onclick = async () => {
+    if (!confirm("Run RetroShelf accounts on this computer? Everyone will sign in through it, so it should stay on.")) return;
+    const r = await call("start_accounts_here");
+    if (!r.ok) return render(r.error);
+    A = await call("auth_state"); mode = "signup"; render();
+  };
+  $("#f").onsubmit = submit;
+  ($("#u") && !$("#u").value ? $("#u") : $("#f input"))?.focus();
+}
+
+async function submit(e) {
+  e.preventDefault();
+  const v = id => ($("#" + id)?.value || "");
+  $("#f .primary").disabled = true;
+  const keep = { u: v("u"), addr: v("addr") };
+  const fail = msg => { render(msg); for (const [k, val] of Object.entries(keep)) if ($("#" + k)) $("#" + k).value = val; };
+  if (mode === "signup" && v("p") !== v("p2")) return fail("The two passwords don't match.");
+  const hub = A.remote ? null : chosenHub();
+  const r = await call(mode === "signup" ? "signup" : "login", v("u"), v("p"), hub);
+  if (r && r.ok) { location.href = "/"; return; }
+  fail((r && r.error) || "That didn't work.");
+}
+
+(async () => {
+  A = await call("auth_state");
+  if (A.signedIn) { location.href = "/"; return; }
+  render();
+  if (!A.remote && !A.hubReady) {
+    const found = await call("find_accounts").catch(() => ({}));
+    hubs = (found && found.hubs) || [];
+    const u = $("#u")?.value; render(); if (u) $("#u").value = u;
+  }
+})();
+</script>
+</body>
+</html>

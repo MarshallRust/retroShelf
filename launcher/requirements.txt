@@ -1,3 +1,3 @@
-pywebview>=5.0
-requests>=2.31
-hidapi>=0.14   # Wiimote / DolphinBar detection
+-r requirements-core.txt   # everything RetroShelf needs to run (what a downloaded copy installs)
+pywebview>=5.0      # the window app.py opens (dev_server.py and downloaded copies use the browser)
+hidapi>=0.14        # Wiimote / DolphinBar detection (nothing imports it yet)
