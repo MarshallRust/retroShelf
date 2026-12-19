@@ -1,39 +1,30 @@
 # RetroShelf
 
-A private, Plex-style library for games I own. A home server holds the
-library, and friends use the launcher to browse it, download games and
-play them in the right emulator with sensible settings already in place.
+A private, Plex-style library for retro games you own. Each person hosts their own "shelf" from their
+own computer, invites friends by username, and friends check a game out and play it on their computer.
 
-## How the pieces fit
+## CS 2610 final project
 
-```
-retroShelf/
-├── launcher/          The desktop app friends install (Python + pywebview)
-│   ├── app.py         Opens the window and exposes the Python API to the UI
-│   ├── romm_client.py Talks to the RomM server (game list, covers, downloads)
-│   ├── downloader.py  Background downloads with progress
-│   ├── library.py     Tracks which games are installed on this PC
-│   ├── emulators.py   Starts Dolphin, Cemu, etc. with the right settings
-│   └── ui/index.html  The front end
-├── server/            Runs on the dedicated laptop (Ubuntu + Docker)
-│   ├── docker-compose.yml   RomM + MariaDB
-│   ├── .env.example         Copy to .env and fill in
-│   └── scripts/             ingest.py (compress + file new dumps), backup.sh
-├── installer/         Windows installer (Inno Setup), built last
-├── docs/              Plan and notes
-└── library/           Local test copy of the game library (not in git)
-    ├── incoming/      Drop fresh dumps here
-    └── roms/<console>/
-```
+The graded part is the web app in [`web/`](web/): React (Vite, React Router), an Express JSON API, and
+PostgreSQL through `pg`. The accepted proposal is [`web/PROPOSAL.md`](web/PROPOSAL.md).
 
-## Running the launcher (dev)
+- **Live link:** PASTE THE ts.net LINK HERE
+- **If the live link doesn't work:** it runs on a server at my house, and I won't have phone or internet
+  service when this is probably being graded, so I won't be able to fix it if it goes down.
+  [`web/RUN_LOCALLY.md`](web/RUN_LOCALLY.md) has step-by-step instructions for running the same app on
+  your own computer, with or without Docker.
+- **Demo sign-in:** `demo_member`, password `retroshelf-demo`. You can also create as many accounts as you
+  want to try invites between them.
+- **More detail:** [`web/README.md`](web/README.md) covers how it works, the API, settings and tests
+  (`npm test`, 38 tests).
 
-```
-cd launcher
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp config.example.json config.json
-python app.py
-```
+## The rest of this repo
 
-Until the server is up, the UI runs on its built-in sample data.
+| Folder | What it is |
+|---|---|
+| `web/` | The web app (graded). |
+| `launcher/` | The Python desktop launcher, the original version of RetroShelf. Not part of the graded project. |
+| `docs/` | Design notes and the build log (`docs/WEB_APP_PROGRESS.md`). |
+| `server/`, `installer/` | Older experiments, kept for reference. |
+
+Game files are never in this repo, and RetroShelf never includes or downloads BIOS files.

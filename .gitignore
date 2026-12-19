@@ -28,3 +28,40 @@ installer/Output/
 
 # Downloaded cover art cache
 launcher/covers/
+
+# Per-emulator data the launcher creates (overrides, Dolphin user folder)
+launcher/emulator-data/
+
+# Each player's own control settings
+launcher/controls.json
+launcher/controls.*.backup.json
+
+# Emulators RetroShelf downloads for each player
+launcher/tools/
+
+# Accounts (hashed passwords), the old per-library accounts, and RetroShelf's logs
+launcher/hub-data/
+launcher/server-data/
+launcher/logs/
+launcher/config.tmp
+launcher/sessions.json
+launcher/sessions.tmp
+launcher/window-data/
+launcher/retroshelf-setup.json
+launcher/*.new
+
+# web app (CS 2610)
+web/node_modules/
+web/client/dist/
+web/uploads/
+web/server/.dev-db/
+web/.env
+
+# Demo games for the always-online demo shelf (homebrew only, still never in git)
+web/demo-games/*
+!web/demo-games/README.txt
+
+# Any node_modules anywhere (Vite keeps a cache in web/client/node_modules)
+**/node_modules/
+# Files waiting to be deleted by hand
+_to_delete/
